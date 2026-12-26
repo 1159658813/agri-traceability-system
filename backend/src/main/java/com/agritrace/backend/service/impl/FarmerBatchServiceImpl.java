@@ -12,6 +12,8 @@ import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,13 +36,17 @@ public class FarmerBatchServiceImpl implements FarmerBatchService {
 
     @Override
     @Transactional(readOnly = true)
-    public FarmerBatchPage list(Long farmerId, int pageNum, int pageSize) {
+    public FarmerBatchPage list(Long farmerId, int pageNum, int pageSize, String status) {
+        if (status == null || !Set.of("ALL", "DRAFT", "SUBMITTED", "REJECTED", "PUBLISHED").contains(status)) {
+            throw new FarmerBatchProblem(400, "批次状态筛选参数不正确");
+        }
         if (pageNum < 1 || pageSize < 1 || pageSize > 50) {
             throw new FarmerBatchProblem(400, "分页参数不正确");
         }
         long offset = ((long) pageNum - 1) * pageSize;
-        return new FarmerBatchPage(mapper.count(farmerId), pageNum, pageSize,
-                mapper.list(farmerId, pageSize, offset));
+        long total = mapper.count(farmerId, status);
+        return new FarmerBatchPage(total, pageNum, pageSize,
+                offset >= total ? List.of() : mapper.list(farmerId, status, pageSize, offset));
     }
 
     @Override

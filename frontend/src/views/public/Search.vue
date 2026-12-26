@@ -60,6 +60,8 @@
         <p v-if="result.moreLogisticsEvents" class="section-note">仅展示最近 200 条物流节点。</p>
       </section>
 
+      <TracePhotoPanel :key="result.traceCode" mode="public" :identifier="result.traceCode" />
+
       <div class="timeline-section">
         <h3>审核发布前的生产与流通记录</h3>
         <p class="section-note">按事件时间排列，质检结论仅为登记结果，不代表报告已获独立核验。</p>
@@ -91,9 +93,11 @@
 <script>
 import { getPublicTrace } from '../../api/publicTrace';
 import { normalizeTraceCode } from '../../utils/farmerScan';
+import TracePhotoPanel from '../components/TracePhotoPanel.vue';
 
 export default {
   name: 'PublicSearch',
+  components: { TracePhotoPanel },
   data() {
     const linkedCode = typeof this.$route.query.code === 'string' ? this.$route.query.code : '';
     return { code: linkedCode, loading: false, errorMessage: '', result: null, requestId: 0 };

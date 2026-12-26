@@ -96,6 +96,21 @@
           <p v-else-if="reportLoading" class="fine-print">正在读取数据库评分...</p>
         </section>
 
+        <div v-if="item.status === 'PUBLISHED'" class="completeness-controls">
+          <router-link class="plain-button logistics-link"
+                       :to="{ name: 'AdminLogistics', query: { batchId: String(item.id) } }">
+            查看发布后物流
+          </router-link>
+        </div>
+
+        <div class="completeness-controls">
+          <button type="button" class="plain-button" :aria-expanded="photoBatchId === item.id"
+                  @click="photoBatchId = photoBatchId === item.id ? null : item.id">
+            {{ photoBatchId === item.id ? '收起批次照片' : '查看批次照片' }}
+          </button>
+        </div>
+        <TracePhotoPanel v-if="photoBatchId === item.id" :key="'photos-' + item.id"
+                         mode="admin" :identifier="item.id" />
         <AdminBatchHistory :batch-id="item.id" />
 
         <div v-if="item.status === 'SUBMITTED'" class="review-actions">
@@ -143,10 +158,11 @@
 import { currentUser } from '../api/auth';
 import { getAdminBatches, getAdminBatchCompleteness, reviewBatch } from '../api/adminBatches';
 import AdminBatchHistory from './components/AdminBatchHistory.vue';
+import TracePhotoPanel from './components/TracePhotoPanel.vue';
 
 export default {
   name: 'AdminBatchReview',
-  components: { AdminBatchHistory },
+  components: { AdminBatchHistory, TracePhotoPanel },
   data() {
     return {
       status: 'SUBMITTED',
@@ -160,6 +176,7 @@ export default {
       comment: '',
       demoConfirmed: false,
       reportBatchId: null,
+      photoBatchId: null,
       report: null,
       reportLoading: false,
       reportError: '',
@@ -188,6 +205,7 @@ export default {
     },
     async load() {
       this.resetReport();
+      this.photoBatchId = null;
       this.loading = true;
       this.error = '';
       try {
@@ -259,8 +277,8 @@ export default {
         return;
       }
       const prompt = decision === 'APPROVE'
-        ? '确认将该演示批次发布到公众查询与统计中？此操作不能撤销。'
-        : '确认驳回该批次并要求农户修改？';
+          ? '确认将该演示批次发布到公众查询与统计中？此操作不能撤销。'
+          : '确认驳回该批次并要求农户修改？';
       if (!window.confirm(prompt)) return;
       this.saving = true;
       this.error = '';
@@ -343,4 +361,5 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .pager { justify-content: flex-end; margin-top: 18px; color: #678273; }
 @media (max-width: 750px) { .batch-review-page { padding: 20px 14px; } .page-header, .completeness-head { flex-direction: column; align-items: flex-start; } .details, .completeness-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .completeness-rules { grid-template-columns: 1fr; } }
+.logistics-link { display:inline-block; text-decoration:none; }
 </style>

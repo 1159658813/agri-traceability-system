@@ -39,6 +39,10 @@ const AdminBatchReview = () => import(
     /* webpackChunkName: "manage-pages" */
     '../views/AdminBatchReview.vue'
     );
+const AdminLogistics = () => import(
+    /* webpackChunkName: "manage-pages" */
+    '../views/AdminLogistics.vue'
+    );
 const FarmerScan = () => import(
     /* webpackChunkName: "farmer-pages" */
     '../views/FarmerScan.vue'
@@ -84,17 +88,19 @@ const router = new VueRouter({
       component: FarmerRecords
     },
     {path:'/',component:PublicLayout,children:[
-      {path:'',name:'public-home',component:Home},
-      {path:'search',name:'public-search',component:Search},
-      {path:'notices',name:'notices',component:Notices},
-      {path:'notices/:id',name:'notice-detail',component:Notices},
-      {path:'farmer-apply',name:'farmer-apply',component:FarmerApply},
-      {path:'login',name:'login',component:Login}
-    ]},
+        {path:'',name:'public-home',component:Home},
+        {path:'search',name:'public-search',component:Search},
+        {path:'notices',name:'notices',component:Notices},
+        {path:'notices/:id',name:'notice-detail',component:Notices},
+        {path:'farmer-apply',name:'farmer-apply',component:FarmerApply},
+        {path:'login',name:'login',component:Login}
+      ]},
     {path:'/manage',component:AppShell,meta:{devOnly:true},children:[
-      {path:'',name:'dashboard',component:Dashboard},
-      {path:'bases',name:'bases',component:Bases},
-      {path:'module/:section',name:'module',component:ModulePending,props:true},
+        {path:'',name:'dashboard',component:Dashboard},
+        {path:'bases',name:'bases',component:Bases},
+        {path:'logistics',name:'AdminLogistics',component:AdminLogistics},
+        {path:'module/logistics',redirect:'/manage/logistics'},
+        {path:'module/:section',name:'module',component:ModulePending,props:true},
         {
           path: 'farmer-applications',
           name: 'FarmerApplications',
@@ -105,7 +111,7 @@ const router = new VueRouter({
           name: 'AdminBatchReviews',
           component: AdminBatchReview
         },
-    ]},
+      ]},
     {path:'/bases',redirect:'/manage/bases'},
     {path:'/trace',redirect:'/search'},
     {path:'*',redirect:'/'}

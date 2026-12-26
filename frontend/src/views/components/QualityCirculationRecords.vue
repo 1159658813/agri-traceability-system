@@ -1,62 +1,63 @@
 <template>
   <div class="extra-records">
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <div v-if="loading" class="empty">正在读取质检与流通记录...</div>
-    <template v-else>
-      <section class="record-section">
-        <div class="section-heading">
-          <div>
-            <h2>质量检测记录</h2>
-            <p>检测结论是资料登记，不等于平台认证或报告真实性核验。</p>
-          </div>
-          <button v-if="editable" class="primary" type="button" @click="openQuality()">新增质检记录</button>
+    <section id="record-quality" class="record-section">
+      <div class="section-heading">
+        <div>
+          <h2>质量检测记录</h2>
+          <p>检测结论是资料登记，不等于平台认证或报告真实性核验。</p>
         </div>
-        <p class="notice">无真实检测报告时请保留“待检测”状态，不虚构第三方机构或报告号。演示 PASS/FAIL 记录须在备注中写明【演示】。</p>
-        <div v-if="!qualityRecords.length" class="empty">暂无质量检测记录</div>
-        <div v-else class="record-list">
-          <article v-for="item in qualityRecords" :key="item.id" class="record-card">
-            <div class="card-top">
-              <strong>{{ item.inspectionItem }}</strong>
-              <span>{{ displayTime(item.inspectedAt) }}</span>
-            </div>
-            <p class="record-description">检测状态：<strong :class="['result', item.conclusion.toLowerCase()]">{{ conclusionText(item.conclusion) }}</strong></p>
-            <p v-if="item.inspectionOrg">检测机构：{{ item.inspectionOrg }}</p>
-            <p v-if="item.reportNo">报告编号：{{ item.reportNo }}</p>
+        <button v-if="editable && !loading" class="primary" type="button" @click="openQuality()">新增质检记录</button>
+      </div>
+      <p class="notice">无真实检测报告时请保留“待检测”状态，不虚构第三方机构或报告号。演示 PASS/FAIL 记录须在备注中写明【演示】。</p>
+      <div v-if="loading" class="empty">正在读取质量检测记录...</div>
+      <div v-else-if="error" class="empty">暂无法读取质量检测记录</div>
+      <div v-else-if="!qualityRecords.length" class="empty">暂无质量检测记录</div>
+      <div v-else class="record-list">
+        <article v-for="item in qualityRecords" :key="item.id" class="record-card">
+          <div class="card-top">
+            <strong>{{ item.inspectionItem }}</strong>
+            <span>{{ displayTime(item.inspectedAt) }}</span>
+          </div>
+          <p class="record-description">检测状态：<strong :class="['result', item.conclusion.toLowerCase()]">{{ conclusionText(item.conclusion) }}</strong></p>
+          <p v-if="item.inspectionOrg">检测机构：{{ item.inspectionOrg }}</p>
+          <p v-if="item.reportNo">报告编号：{{ item.reportNo }}</p>
+          <p v-if="item.remark" class="record-description">{{ item.remark }}</p>
+          <div class="record-footer">
+            <span>质检记录 #{{ item.id }}</span>
+            <button v-if="editable" type="button" @click="openQuality(item)">编辑</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="record-circulation" class="record-section">
+      <div class="section-heading">
+        <div>
+          <h2>流通事件时间线</h2>
+          <p>按事件发生时间从早到晚展示，支持补录历史节点。</p>
+        </div>
+        <button v-if="editable && !loading" class="primary" type="button" @click="openCirculation()">新增流通事件</button>
+      </div>
+      <div v-if="loading" class="empty">正在读取流通事件...</div>
+      <div v-else-if="error" class="empty">暂无法读取流通事件</div>
+      <div v-else-if="!circulationRecords.length" class="empty">暂无流通事件</div>
+      <ol v-else class="timeline">
+        <li v-for="item in circulationRecords" :key="item.id" class="timeline-entry">
+          <div class="timeline-card">
+            <div class="card-top"><strong>{{ item.eventType }}</strong><span>{{ displayTime(item.eventAt) }}</span></div>
+            <p v-if="item.fromPlace || item.toPlace" class="record-description">{{ item.fromPlace || '未填写始发地' }} → {{ item.toPlace || '未填写到达地' }}</p>
+            <p v-if="item.operatorName">经办人：{{ item.operatorName }}</p>
+            <p v-if="item.logisticsNo">物流单号：{{ item.logisticsNo }}</p>
             <p v-if="item.remark" class="record-description">{{ item.remark }}</p>
             <div class="record-footer">
-              <span>质检记录 #{{ item.id }}</span>
-              <button v-if="editable" type="button" @click="openQuality(item)">编辑</button>
+              <span>流通记录 #{{ item.id }}</span>
+              <button v-if="editable" type="button" @click="openCirculation(item)">编辑</button>
             </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="record-section">
-        <div class="section-heading">
-          <div>
-            <h2>流通事件时间线</h2>
-            <p>按事件发生时间从早到晚展示，支持补录历史节点。</p>
           </div>
-          <button v-if="editable" class="primary" type="button" @click="openCirculation()">新增流通事件</button>
-        </div>
-        <div v-if="!circulationRecords.length" class="empty">暂无流通事件</div>
-        <ol v-else class="timeline">
-          <li v-for="item in circulationRecords" :key="item.id" class="timeline-entry">
-            <div class="timeline-card">
-              <div class="card-top"><strong>{{ item.eventType }}</strong><span>{{ displayTime(item.eventAt) }}</span></div>
-              <p v-if="item.fromPlace || item.toPlace" class="record-description">{{ item.fromPlace || '未填写始发地' }} → {{ item.toPlace || '未填写到达地' }}</p>
-              <p v-if="item.operatorName">经办人：{{ item.operatorName }}</p>
-              <p v-if="item.logisticsNo">物流单号：{{ item.logisticsNo }}</p>
-              <p v-if="item.remark" class="record-description">{{ item.remark }}</p>
-              <div class="record-footer">
-                <span>流通记录 #{{ item.id }}</span>
-                <button v-if="editable" type="button" @click="openCirculation(item)">编辑</button>
-              </div>
-            </div>
-          </li>
-        </ol>
-      </section>
-    </template>
+        </li>
+      </ol>
+    </section>
 
     <div v-if="dialog" class="overlay" @click.self="closeDialog">
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="extra-record-title">
@@ -173,6 +174,7 @@ export default {
       try {
         const data = await getSupplementalRecords(this.batchId);
         this.qualityRecords = data.qualityRecords || [];
+        this.$emit('quality-loaded', this.qualityRecords);
         this.circulationRecords = data.circulationRecords || [];
       } catch (error) {
         this.error = error.message || '读取质检与流通记录失败';

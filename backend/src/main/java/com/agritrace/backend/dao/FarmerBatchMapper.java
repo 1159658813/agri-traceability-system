@@ -21,8 +21,8 @@ public interface FarmerBatchMapper {
             ORDER BY id DESC
             """)
     @Results(id = "batchOption", value = {
-        @Result(column = "id", property = "id", id = true),
-        @Result(column = "label", property = "label")
+            @Result(column = "id", property = "id", id = true),
+            @Result(column = "label", property = "label")
     })
     List<FarmerBatchOption> products(@Param("farmerId") Long farmerId);
 
@@ -46,8 +46,14 @@ public interface FarmerBatchMapper {
             """)
     int validBase(@Param("farmerId") Long farmerId, @Param("id") Long id);
 
-    @Select("SELECT COUNT(*) FROM trace_batch WHERE owner_id = #{farmerId}")
-    long count(@Param("farmerId") Long farmerId);
+    @Select("""
+            SELECT COUNT(*) FROM trace_batch t
+            JOIN agri_product p ON p.id = t.product_id AND p.owner_id = #{farmerId}
+            JOIN planting_base b ON b.id = t.base_id AND b.owner_id = #{farmerId}
+            WHERE t.owner_id = #{farmerId}
+              AND (#{status} = 'ALL' OR t.status = #{status})
+            """)
+    long count(@Param("farmerId") Long farmerId, @Param("status") String status);
 
     @Select("""
             SELECT t.id, t.batch_no, t.trace_code, t.product_id, p.product_name,
@@ -58,27 +64,28 @@ public interface FarmerBatchMapper {
             JOIN agri_product p ON p.id = t.product_id AND p.owner_id = #{farmerId}
             JOIN planting_base b ON b.id = t.base_id AND b.owner_id = #{farmerId}
             WHERE t.owner_id = #{farmerId}
+              AND (#{status} = 'ALL' OR t.status = #{status})
             ORDER BY t.created_at DESC, t.id DESC
             LIMIT #{size} OFFSET #{offset}
             """)
     @Results(id = "farmerBatchRow", value = {
-        @Result(column = "id", property = "id", id = true),
-        @Result(column = "batch_no", property = "batchNo"),
-        @Result(column = "trace_code", property = "traceCode"),
-        @Result(column = "product_id", property = "productId"),
-        @Result(column = "product_name", property = "productName"),
-        @Result(column = "base_id", property = "baseId"),
-        @Result(column = "base_name", property = "baseName"),
-        @Result(column = "planting_date", property = "plantingDate"),
-        @Result(column = "planned_harvest_date", property = "plannedHarvestDate"),
-        @Result(column = "estimated_quantity_kg", property = "estimatedQuantityKg"),
-        @Result(column = "status", property = "status"),
-        @Result(column = "remark", property = "remark"),
-        @Result(column = "published_at", property = "publishedAt"),
-        @Result(column = "created_at", property = "createdAt"),
-        @Result(column = "updated_at", property = "updatedAt")
+            @Result(column = "id", property = "id", id = true),
+            @Result(column = "batch_no", property = "batchNo"),
+            @Result(column = "trace_code", property = "traceCode"),
+            @Result(column = "product_id", property = "productId"),
+            @Result(column = "product_name", property = "productName"),
+            @Result(column = "base_id", property = "baseId"),
+            @Result(column = "base_name", property = "baseName"),
+            @Result(column = "planting_date", property = "plantingDate"),
+            @Result(column = "planned_harvest_date", property = "plannedHarvestDate"),
+            @Result(column = "estimated_quantity_kg", property = "estimatedQuantityKg"),
+            @Result(column = "status", property = "status"),
+            @Result(column = "remark", property = "remark"),
+            @Result(column = "published_at", property = "publishedAt"),
+            @Result(column = "created_at", property = "createdAt"),
+            @Result(column = "updated_at", property = "updatedAt")
     })
-    List<FarmerBatchRow> list(@Param("farmerId") Long farmerId,
+    List<FarmerBatchRow> list(@Param("farmerId") Long farmerId, @Param("status") String status,
                               @Param("size") int size, @Param("offset") long offset);
 
     @Select("""

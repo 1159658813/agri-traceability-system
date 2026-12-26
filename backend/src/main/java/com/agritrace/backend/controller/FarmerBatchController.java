@@ -38,40 +38,41 @@ public class FarmerBatchController {
 
     @GetMapping
     public ResponseEntity<AuthResult<FarmerBatchPage>> list(HttpServletRequest request,
-            @RequestParam(defaultValue = "1") int pageNum,
-            @RequestParam(defaultValue = "10") int pageSize) {
-        return ok(service.list(ownerId(request), pageNum, pageSize));
+                                                            @RequestParam(defaultValue = "1") int pageNum,
+                                                            @RequestParam(defaultValue = "10") int pageSize,
+                                                            @RequestParam(defaultValue = "ALL") String status) {
+        return ok(service.list(ownerId(request), pageNum, pageSize, status));
     }
 
     @GetMapping("/by-trace-code")
     public ResponseEntity<AuthResult<Long>> findIdByTraceCode(HttpServletRequest request,
-            @RequestParam(name = "traceCode", required = false) String traceCode) {
+                                                              @RequestParam(name = "traceCode", required = false) String traceCode) {
         return ok(service.findIdByTraceCode(ownerId(request), traceCode));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<AuthResult<FarmerBatchRow>> find(HttpServletRequest request,
-            @PathVariable Long id) {
+                                                           @PathVariable Long id) {
         return ok(service.find(ownerId(request), id));
     }
 
     @PostMapping
     public ResponseEntity<AuthResult<Void>> create(HttpServletRequest request,
-            @RequestBody(required = false) FarmerBatchForm form) {
+                                                   @RequestBody(required = false) FarmerBatchForm form) {
         service.create(ownerId(request), form);
         return ok(null);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<AuthResult<Void>> update(HttpServletRequest request,
-            @PathVariable Long id, @RequestBody(required = false) FarmerBatchForm form) {
+                                                   @PathVariable Long id, @RequestBody(required = false) FarmerBatchForm form) {
         service.update(ownerId(request), id, form);
         return ok(null);
     }
 
     @PostMapping("/{id}/submit")
     public ResponseEntity<AuthResult<Void>> submit(HttpServletRequest request,
-            @PathVariable Long id) {
+                                                   @PathVariable Long id) {
         service.submit(ownerId(request), id);
         return ok(null);
     }

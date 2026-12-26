@@ -9,88 +9,108 @@
       </div>
     </header>
 
-    <main class="content">
-      <div class="heading">
-        <div>
-          <p class="eyebrow">我的溯源批次 / 生产过程记录</p>
-          <h1>{{ scanMode ? '扫码快速录入' : '生产与流通记录' }}</h1>
-          <p>记录实际发生的农事、采收、质检及流通情况。</p>
-        </div>
-        <button type="button" @click="load" :disabled="loading">刷新记录</button>
-      </div>
-      <p class="demo-tip">当前为开发测试环境。演示数据请明确标记为【演示】；已提交批次只读；已发布批次仅允许追加发布后物流。</p>
-      <p v-if="error" class="alert" role="alert">{{ error }}</p>
-      <p v-if="notice" class="saved-notice" role="status">{{ notice }}</p>
-      <p v-if="loading" class="empty">正在读取生产记录...</p>
-      <template v-else-if="batch">
-        <section class="batch-summary">
+    <main class="content" :class="{ 'with-navigation': !loading && batch }">
+      <aside v-if="!loading && batch" ref="sectionMenu" class="record-sidebar">
+        <h2>批次目录</h2>
+        <nav ref="sectionLinks" aria-label="生产与流通记录目录">
+          <a v-for="item in sections" :key="item.id" :href="'#' + item.id"
+             :class="{ active: activeSection === item.id }"
+             :aria-current="activeSection === item.id ? 'location' : null"
+             @click.prevent="navigateTo(item.id)">
+            <i :class="item.icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        </nav>
+      </aside>
+
+      <div ref="recordContent" class="record-content">
+        <div class="heading">
           <div>
-            <p class="eyebrow">{{ batch.batchNo }}</p>
-            <h2>{{ batch.productName }}</h2>
-            <p>种植日期：{{ batch.plantingDate || '未填写' }}</p>
+            <p class="eyebrow">我的溯源批次 / 生产过程记录</p>
+            <h1>{{ scanMode ? '扫码快速录入' : '生产与流通记录' }}</h1>
+            <p>记录实际发生的农事、采收、质检及流通情况。</p>
           </div>
-          <span :class="['state', batch.status.toLowerCase()]">{{ statusText(batch.status) }}</span>
-        </section>
-        <p v-if="batch.status === 'PUBLISHED'" class="read-only">已审核的农事、采收、质检、原流通记录均已锁定。仅可追加下方发布后物流。</p>
-        <p v-else-if="!editable" class="read-only">当前批次处于“{{ statusText(batch.status) }}”状态，记录已锁定。</p>
+          <button type="button" @click="load" :disabled="loading">刷新记录</button>
+        </div>
+        <p class="demo-tip">当前为开发测试环境。演示数据请明确标记为【演示】；已提交批次只读；已发布批次仅允许追加发布后物流。</p>
+        <p v-if="error" class="alert" role="alert">{{ error }}</p>
+        <p v-if="notice" class="saved-notice" role="status">{{ notice }}</p>
+        <p v-if="loading" class="empty">正在读取生产记录...</p>
+        <template v-else-if="batch">
+          <section class="batch-summary">
+            <div>
+              <p class="eyebrow">{{ batch.batchNo }}</p>
+              <h2>{{ batch.productName }}</h2>
+              <p>种植日期：{{ batch.plantingDate || '未填写' }}</p>
+            </div>
+            <span :class="['state', batch.status.toLowerCase()]">{{ statusText(batch.status) }}</span>
+          </section>
+          <p v-if="batch.status === 'PUBLISHED'" class="read-only">已审核的农事、采收、质检、原流通记录均已锁定。仅可追加下方发布后物流。</p>
+          <p v-else-if="!editable" class="read-only">当前批次处于“{{ statusText(batch.status) }}”状态，记录已锁定。</p>
 
-        <PublishedLogistics v-if="batch.status === 'PUBLISHED'" :key="batchId"
-                            :batch-id="batchId" :start-open="scanMode" />
+          <PublishedLogistics id="record-logistics" v-if="batch.status === 'PUBLISHED'" :key="batchId"
+                              :batch-id="batchId" :start-open="scanMode || logisticsMode" />
 
-        <section v-if="scanMode && editable" class="quick-records">
-          <h2>新增记录</h2>
-          <div class="quick-grid">
-            <button type="button" @click="openFarm()"><i class="el-icon-notebook-2" aria-hidden="true"></i> 农事作业</button>
-            <button type="button" @click="openHarvest()"><i class="el-icon-s-management" aria-hidden="true"></i> 采收登记</button>
-            <button type="button" @click="openSupplemental('quality')"><i class="el-icon-circle-check" aria-hidden="true"></i> 质量检测</button>
-            <button type="button" @click="openSupplemental('circulation')"><i class="el-icon-truck" aria-hidden="true"></i> 流通事件</button>
-          </div>
-        </section>
+          <TracePhotoPanel id="record-photos" :key="'photos-' + batchId" mode="farmer" :identifier="batchId"
+                           :editable="Boolean(editable)" :farm-records="farmRecords"
+                           :harvest-records="harvestRecords" :quality-records="qualityRecords" />
 
-        <section class="record-section">
-          <div class="section-heading">
-            <div><h2>农事记录</h2><p>施肥、灌溉、田间巡查等作业可以分次登记。</p></div>
-            <button v-if="editable" class="primary" type="button" @click="openFarm()">新增农事记录</button>
-          </div>
-          <div v-if="!farmRecords.length" class="empty">暂无农事记录</div>
-          <div v-else class="record-list">
-            <article v-for="item in farmRecords" :key="item.id" class="record-card">
-              <div class="card-top"><strong>{{ item.operationType }}</strong><span>{{ displayTime(item.operatedAt) }}</span></div>
-              <p class="record-description">{{ item.description }}</p>
-              <div class="record-footer">
-                <span>操作人：{{ item.operatorName || '未填写' }}</span>
-                <button v-if="editable" type="button" @click="openFarm(item)">编辑</button>
-              </div>
-            </article>
-          </div>
-        </section>
+          <section v-if="scanMode && editable" class="quick-records">
+            <h2>新增记录</h2>
+            <div class="quick-grid">
+              <button type="button" @click="openFarm()"><i class="el-icon-notebook-2" aria-hidden="true"></i> 农事作业</button>
+              <button type="button" @click="openHarvest()"><i class="el-icon-s-management" aria-hidden="true"></i> 采收登记</button>
+              <button type="button" @click="openSupplemental('quality')"><i class="el-icon-circle-check" aria-hidden="true"></i> 质量检测</button>
+              <button type="button" @click="openSupplemental('circulation')"><i class="el-icon-truck" aria-hidden="true"></i> 流通事件</button>
+            </div>
+          </section>
 
-        <section class="record-section">
-          <div class="section-heading">
-            <div><h2>采收记录</h2><p>同一批次可按实际情况登记多次采收。</p></div>
-            <button v-if="editable" class="primary" type="button" @click="openHarvest()">新增采收记录</button>
-          </div>
-          <div v-if="!harvestRecords.length" class="empty">暂无采收记录</div>
-          <div v-else class="record-list">
-            <article v-for="item in harvestRecords" :key="item.id" class="record-card">
-              <div class="card-top"><strong>{{ item.quantityKg }} kg</strong><span>{{ displayTime(item.harvestedAt) }}</span></div>
-              <p v-if="item.grade">等级：{{ item.grade }}</p>
-              <p v-if="item.remark" class="record-description">{{ item.remark }}</p>
-              <div class="record-footer">
-                <span>采收记录 #{{ item.id }}</span>
-                <button v-if="editable" type="button" @click="openHarvest(item)">编辑</button>
-              </div>
-            </article>
-          </div>
-        </section>
-        <FarmerCompletenessPanel ref="completenessPanel" :batch-id="batchId" />
-        <QualityCirculationRecords
-            ref="supplementalRecords"
-            :batch-id="batchId"
-            :editable="Boolean(editable)"
-            @saved="supplementalSaved"
-        />
-      </template>
+          <section id="record-farm" class="record-section">
+            <div class="section-heading">
+              <div><h2>农事记录</h2><p>施肥、灌溉、田间巡查等作业可以分次登记。</p></div>
+              <button v-if="editable" class="primary" type="button" @click="openFarm()">新增农事记录</button>
+            </div>
+            <div v-if="!farmRecords.length" class="empty">暂无农事记录</div>
+            <div v-else class="record-list">
+              <article v-for="item in farmRecords" :key="item.id" class="record-card">
+                <div class="card-top"><strong>{{ item.operationType }}</strong><span>{{ displayTime(item.operatedAt) }}</span></div>
+                <p class="record-description">{{ item.description }}</p>
+                <div class="record-footer">
+                  <span>操作人：{{ item.operatorName || '未填写' }}</span>
+                  <button v-if="editable" type="button" @click="openFarm(item)">编辑</button>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section id="record-harvest" class="record-section">
+            <div class="section-heading">
+              <div><h2>采收记录</h2><p>同一批次可按实际情况登记多次采收。</p></div>
+              <button v-if="editable" class="primary" type="button" @click="openHarvest()">新增采收记录</button>
+            </div>
+            <div v-if="!harvestRecords.length" class="empty">暂无采收记录</div>
+            <div v-else class="record-list">
+              <article v-for="item in harvestRecords" :key="item.id" class="record-card">
+                <div class="card-top"><strong>{{ item.quantityKg }} kg</strong><span>{{ displayTime(item.harvestedAt) }}</span></div>
+                <p v-if="item.grade">等级：{{ item.grade }}</p>
+                <p v-if="item.remark" class="record-description">{{ item.remark }}</p>
+                <div class="record-footer">
+                  <span>采收记录 #{{ item.id }}</span>
+                  <button v-if="editable" type="button" @click="openHarvest(item)">编辑</button>
+                </div>
+              </article>
+            </div>
+          </section>
+          <FarmerCompletenessPanel id="record-completeness" ref="completenessPanel" :batch-id="batchId" />
+          <QualityCirculationRecords
+              ref="supplementalRecords"
+              :batch-id="batchId"
+              :editable="Boolean(editable)"
+              @saved="supplementalSaved"
+              @quality-loaded="qualityRecords = $event"
+          />
+        </template>
+      </div>
     </main>
 
     <div v-if="dialog" class="overlay" @click.self="closeDialog">
@@ -147,6 +167,8 @@ import QualityCirculationRecords from './components/QualityCirculationRecords.vu
 import PublishedLogistics from './components/PublishedLogistics.vue';
 import { getBatchRecords, addFarmWork, editFarmWork, addHarvest, editHarvest } from '../api/farmerRecords';
 import FarmerCompletenessPanel from './components/FarmerCompletenessPanel.vue';
+import TracePhotoPanel from './components/TracePhotoPanel.vue';
+import { recordSections, recordScrollTop, activeRecordSection } from '../utils/recordNavigation';
 
 const emptyFarm = () => ({ operationType: '', operatedAt: '', description: '', operatorName: '' });
 const emptyHarvest = () => ({ harvestedAt: '', quantityKg: '', grade: '', remark: '' });
@@ -156,23 +178,30 @@ export default {
   components: {
     QualityCirculationRecords,
     FarmerCompletenessPanel,
-    PublishedLogistics
+    PublishedLogistics,
+    TracePhotoPanel
   },
   data() {
     return {
-      account: null, batch: null, farmRecords: [], harvestRecords: [],
+      account: null, batch: null, farmRecords: [], harvestRecords: [], qualityRecords: [],
       loading: true, saving: false, error: '', notice: '', formError: '', dialog: '', editId: null,
-      loadId: 0,
+      loadId: 0, activeSection: '',
       farmForm: emptyFarm(), harvestForm: emptyHarvest(),
       operationTypes: ['播种', '育苗', '灌溉', '施肥', '病虫害防治', '田间巡查', '其他']
     };
   },
   computed: {
+    sections() {
+      return recordSections(this.batch && this.batch.status);
+    },
     batchId() {
       return this.$route.params.batchId;
     },
     scanMode() {
       return this.$route.query.scan === '1';
+    },
+    logisticsMode() {
+      return this.$route.query.mode === 'logistics';
     },
     editable() {
       return this.batch && ['DRAFT', 'REJECTED'].includes(this.batch.status);
@@ -182,20 +211,111 @@ export default {
     }
   },
   mounted() {
+    window.addEventListener('scroll', this.queueSectionUpdate, { passive: true });
+    window.addEventListener('resize', this.queueSectionUpdate);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.sectionObserver = new ResizeObserver(this.queueSectionUpdate);
+      this.sectionObserver.observe(this.$refs.recordContent);
+    }
     this.start();
   },
   watch: {
+    activeSection() {
+      this.$nextTick(this.revealActiveLink);
+    },
     batchId() {
       this.dialog = '';
       this.editId = null;
       this.notice = '';
-      this.load();
+      this.qualityRecords = [];
+      this.activeSection = '';
+      this.sectionJump = null;
+      this.load(false);
     }
   },
   beforeDestroy() {
     this.loadId++;
+    window.removeEventListener('scroll', this.queueSectionUpdate);
+    window.removeEventListener('resize', this.queueSectionUpdate);
+    if (this.sectionObserver) this.sectionObserver.disconnect();
+    if (this.sectionFrame) window.cancelAnimationFrame(this.sectionFrame);
   },
   methods: {
+    sectionElement(id) {
+      const content = this.$refs.recordContent;
+      return content && content.querySelector('#' + id);
+    },
+    sectionOffset() {
+      const links = this.$refs.sectionLinks;
+      const menu = this.$refs.sectionMenu;
+      // 手机端目录为横向吸顶，定位时需为目录预留高度。
+      return links && menu && window.getComputedStyle(links).flexDirection === 'row'
+          ? menu.getBoundingClientRect().height + 12 : 20;
+    },
+    navigateTo(id) {
+      const target = this.sectionElement(id);
+      if (!target) return;
+      const root = document.scrollingElement || document.documentElement;
+      const maxScroll = Math.max(0, root.scrollHeight - root.clientHeight);
+      const top = recordScrollTop(target.getBoundingClientRect().top,
+          root.scrollTop, this.sectionOffset(), maxScroll);
+      this.activeSection = id;
+      // 接近页尾时多个模块可能共享同一个最大滚动位置，保留用户刚选择的目录项。
+      this.sectionJump = { id, top };
+      window.scrollTo(0, top);
+      this.queueSectionUpdate();
+    },
+    queueSectionUpdate() {
+      if (this.sectionFrame) return;
+      this.sectionFrame = window.requestAnimationFrame(() => {
+        this.sectionFrame = null;
+        this.syncActiveSection();
+      });
+    },
+    syncActiveSection() {
+      if (this.loading || !this.batch) return;
+      const root = document.scrollingElement || document.documentElement;
+      const maxScroll = Math.max(0, root.scrollHeight - root.clientHeight);
+      const offset = this.sectionOffset();
+      if (this.sectionJump && Math.abs(root.scrollTop - this.sectionJump.top) <= 3) {
+        const target = this.sectionElement(this.sectionJump.id);
+        if (target) {
+          // 异步照片、评分或记录加载改变页面高度时，保持刚定位的模块。
+          const top = recordScrollTop(target.getBoundingClientRect().top, root.scrollTop, offset, maxScroll);
+          this.sectionJump.top = top;
+          if (Math.abs(root.scrollTop - top) > 2) window.scrollTo(0, top);
+          this.activeSection = this.sectionJump.id;
+          this.revealActiveLink();
+          return;
+        }
+      }
+      this.sectionJump = null;
+      const positions = this.sections.map(item => {
+        const element = this.sectionElement(item.id);
+        return element && { id: item.id, top: element.getBoundingClientRect().top };
+      }).filter(Boolean);
+      this.activeSection = activeRecordSection(positions, offset,
+          maxScroll > 0 && root.scrollTop >= maxScroll - 3);
+    },
+    revealActiveLink() {
+      const links = this.$refs.sectionLinks;
+      if (!links || window.getComputedStyle(links).flexDirection !== 'row') return;
+      const active = links.querySelector('[aria-current="location"]');
+      if (!active) return;
+      const viewport = links.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (item.left < viewport.left) links.scrollLeft -= viewport.left - item.left + 6;
+      else if (item.right > viewport.right) links.scrollLeft += item.right - viewport.right + 6;
+    },
+    sectionBeforeReload() {
+      const root = document.scrollingElement || document.documentElement;
+      if (this.sectionJump && Math.abs(root.scrollTop - this.sectionJump.top) <= 3) {
+        return this.sectionJump.id;
+      }
+      const target = this.activeSection && this.sectionElement(this.activeSection);
+      return target && target.getBoundingClientRect().top <= this.sectionOffset() + 3
+          ? this.activeSection : '';
+    },
     statusText(status) {
       return {DRAFT: '草稿', SUBMITTED: '待审核', REJECTED: '已驳回', PUBLISHED: '已发布'}[status] || status;
     },
@@ -218,13 +338,16 @@ export default {
         this.loading = false;
       }
     },
-    async load() {
+    async load(preserveSection = true) {
       const current = ++this.loadId;
+      const previousSection = preserveSection && this.batch ? this.sectionBeforeReload() : '';
+      this.sectionJump = null;
       this.loading = true;
       this.error = '';
       this.batch = null;
       this.farmRecords = [];
       this.harvestRecords = [];
+      this.qualityRecords = [];
       try {
         const data = await getBatchRecords(this.batchId);
         if (current !== this.loadId) return;
@@ -234,7 +357,15 @@ export default {
       } catch (error) {
         if (current === this.loadId) this.error = error.message || '读取记录失败';
       } finally {
-        if (current === this.loadId) this.loading = false;
+        if (current === this.loadId) {
+          this.loading = false;
+          await this.$nextTick();
+          if (current === this.loadId && this.batch) {
+            if (previousSection && this.sectionElement(previousSection)) this.navigateTo(previousSection);
+            else this.syncActiveSection();
+            this.$nextTick(this.revealActiveLink);
+          }
+        }
       }
     },
     openSupplemental(type) {
@@ -326,7 +457,7 @@ export default {
 .topbar {
   background: #fff;
   border-bottom: 1px solid #e1e9df;
-  padding: 19px max(24px, calc((100vw - 1160px) / 2));
+  padding: 19px max(24px, calc((100vw - 1352px) / 2));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -353,9 +484,78 @@ export default {
 }
 
 .content {
-  max-width: 1120px;
-  padding: 36px 20px 80px;
+  max-width: 1400px;
+  padding: 36px 24px 80px;
   margin: auto;
+}
+
+.content.with-navigation {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.record-content {
+  min-width: 0;
+}
+
+.record-sidebar {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 18px 12px 14px;
+  border: 1px solid #e0e8df;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.record-sidebar h2 {
+  margin: 0 12px 14px;
+  color: #234a3c;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.record-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.record-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 7px;
+  color: #4a6856;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.record-sidebar a i {
+  flex-shrink: 0;
+  font-size: 17px;
+}
+
+.record-sidebar a:hover {
+  background: #f0f5ef;
+}
+
+.record-sidebar a.active {
+  border-left-color: #2d634b;
+  background: #e5f0e6;
+  color: #234a3c;
+  font-weight: 600;
+}
+
+.record-sidebar a:focus-visible {
+  outline-offset: -2px;
 }
 
 .heading, .section-heading, .card-top, .record-footer, .dialog-heading {
@@ -471,7 +671,7 @@ button:disabled {
 }
 
 .scan-mode .content {
-  max-width: 760px;
+  max-width: 1060px;
 }
 
 .quick-records {
@@ -617,6 +817,48 @@ textarea {
 .submit {
   width: 100%;
   margin-top: 10px;
+}
+
+@media (max-width: 960px) {
+  .content.with-navigation {
+    display: block;
+  }
+
+  .record-sidebar {
+    top: 0;
+    z-index: 5;
+    min-width: 0;
+    max-height: none;
+    margin-bottom: 18px;
+    padding: 7px;
+    border-radius: 8px;
+  }
+
+  .record-sidebar h2 {
+    display: none;
+  }
+
+  .record-sidebar nav {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .record-sidebar a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    padding: 9px 11px;
+  }
+
+  .record-sidebar a.active {
+    border-bottom-color: #2d634b;
+  }
+
+  .scan-mode .content {
+    max-width: 760px;
+  }
 }
 
 @media (max-width: 700px) {

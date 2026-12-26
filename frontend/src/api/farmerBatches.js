@@ -1,4 +1,5 @@
 import { currentUser } from './auth';
+import { buildFarmerBatchQuery } from '../utils/farmerWorkspace';
 
 async function request(path, options = {}) {
   const response = await fetch(`/api/farmer/batches${path}`, {
@@ -24,10 +25,10 @@ async function write(path, method, data) {
 }
 
 export const listBatchOptions = () => request('/options');
-export const listFarmerBatches = (pageNum = 1, pageSize = 10) =>
-  request(`?pageNum=${pageNum}&pageSize=${pageSize}`);
+export const listFarmerBatches = (pageNum = 1, pageSize = 10, status = 'ALL') =>
+    request(`?${buildFarmerBatchQuery(pageNum, pageSize, status)}`);
 export const findFarmerBatchIdByTraceCode = traceCode =>
-  request(`/by-trace-code?${new URLSearchParams({ traceCode })}`);
+    request(`/by-trace-code?${new URLSearchParams({ traceCode })}`);
 export const createFarmerBatch = form => write('', 'POST', form);
 export const updateFarmerBatch = (id, form) => write(`/${id}`, 'PUT', form);
 export const submitFarmerBatch = id => write(`/${id}/submit`, 'POST');
