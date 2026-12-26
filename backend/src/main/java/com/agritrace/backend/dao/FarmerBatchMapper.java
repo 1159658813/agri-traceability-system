@@ -94,6 +94,14 @@ public interface FarmerBatchMapper {
     @ResultMap("farmerBatchRow")
     FarmerBatchRow find(@Param("farmerId") Long farmerId, @Param("id") Long id);
 
+    @Select("""
+            SELECT t.id FROM trace_batch t
+            JOIN agri_product p ON p.id = t.product_id AND p.owner_id = #{farmerId}
+            JOIN planting_base b ON b.id = t.base_id AND b.owner_id = #{farmerId}
+            WHERE t.owner_id = #{farmerId} AND t.trace_code = #{traceCode}
+            """)
+    Long findIdByTraceCode(@Param("farmerId") Long farmerId, @Param("traceCode") String traceCode);
+
     @Insert("""
             INSERT INTO trace_batch
                 (batch_no, trace_code, product_id, base_id, owner_id,

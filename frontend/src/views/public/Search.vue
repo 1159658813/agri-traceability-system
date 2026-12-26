@@ -9,6 +9,12 @@
         <el-button type="primary" native-type="submit" :loading="loading">查询</el-button>
       </form>
       <p class="search-note">溯源资料为平台登记信息，不代表独立质量认证；系统含演示测试数据。</p>
+      <div v-if="farmerScanCode" class="farmer-entry">
+        <router-link :to="{ path: '/farmer/scan', query: { code: farmerScanCode } }">
+          <i class="el-icon-document-add" aria-hidden="true"></i> 农户扫码录入
+        </router-link>
+        <span>仅限登录农户管理本人批次</span>
+      </div>
     </div>
 
     <div v-if="errorMessage" class="status-message" role="alert">{{ errorMessage }}</div>
@@ -34,8 +40,28 @@
         <div class="info-item"><span>发布日期</span><strong>{{ dateText(result.publishedAt) }}</strong></div>
       </div>
 
+      <section class="timeline-section logistics-section">
+        <h3><i class="el-icon-truck" aria-hidden="true"></i> 发布后物流动态</h3>
+        <p class="section-note">农户自主登记的批次物流，按事件时间由近到远展示，与产地信息独立；并非快递公司实时定位。</p>
+        <p v-if="!result.logisticsEvents || !result.logisticsEvents.length" class="no-events">暂无发布后物流动态</p>
+        <ol v-else class="timeline">
+          <li v-for="(event, index) in result.logisticsEvents" :key="index" class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="event-content">
+              <div class="event-top">
+                <span class="event-stage">{{ index === 0 ? '最近事件' : '物流' }}</span>
+                <time>{{ dateText(event.eventAt) }}</time>
+              </div>
+              <div class="event-title">{{ event.eventType }} · {{ event.publicCity }}</div>
+              <p class="event-detail">登记时间：{{ dateText(event.recordedAt) }}</p>
+            </div>
+          </li>
+        </ol>
+        <p v-if="result.moreLogisticsEvents" class="section-note">仅展示最近 200 条物流节点。</p>
+      </section>
+
       <div class="timeline-section">
-        <h3>生产与流通记录</h3>
+        <h3>审核发布前的生产与流通记录</h3>
         <p class="section-note">按事件时间排列，质检结论仅为登记结果，不代表报告已获独立核验。</p>
         <div v-if="!result.events || result.events.length === 0" class="no-events">该批次尚无可公开展示的生产或流通记录。</div>
         <ol v-else class="timeline">
@@ -56,7 +82,7 @@
         </ol>
         <p v-if="result.moreEvents" class="section-note">记录较多，目前仅展示最近 200 条事件。</p>
       </div>
-      <div class="privacy-note">为保护隐私，页面不公开农户联系方式、私人证明材料、内部审核意见和物流单号。</div>
+      <div class="privacy-note">为保护隐私，页面不公开农户联系方式、私人证明材料、内部审核意见、物流单号、具体物流地址及录入账号。</div>
     </div>
     <div class="return"><router-link to="/">返回平台首页</router-link></div>
   </div>
@@ -64,6 +90,7 @@
 
 <script>
 import { getPublicTrace } from '../../api/publicTrace';
+import { normalizeTraceCode } from '../../utils/farmerScan';
 
 export default {
   name: 'PublicSearch',
@@ -72,6 +99,9 @@ export default {
     return { code: linkedCode, loading: false, errorMessage: '', result: null, requestId: 0 };
   },
   computed: {
+    farmerScanCode() {
+      return normalizeTraceCode(this.code);
+    },
     region() {
       if (!this.result) return '';
       return [this.result.province, this.result.city, this.result.district].filter(Boolean).join(' · ') || '未登记';
@@ -96,8 +126,8 @@ export default {
       const current = ++this.requestId;
       this.result = null;
       this.errorMessage = '';
-      const normalized = (this.code || '').trim();
-      if (!/^[A-Za-z0-9_-]{4,80}$/.test(normalized)) {
+      const normalized = normalizeTraceCode(this.code);
+      if (!normalized) {
         this.loading = false;
         this.errorMessage = '请输入 4～80 位字母、数字、连字符或下划线组成的溯源码。';
         return;
@@ -136,6 +166,9 @@ export default {
 .search-header form{display:flex;gap:12px;max-width:560px;margin:28px auto 16px}
 .search-header form .el-input{flex:1}
 .search-header .search-note{font-size:12px;color:#94896f}
+.farmer-entry{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin-top:20px}
+.farmer-entry a{display:inline-flex;align-items:center;gap:6px;background:#edf3ec;border:1px solid #d5e2d5;color:#315b42;text-decoration:none;padding:10px 14px;border-radius:8px;font-size:14px;font-weight:600}
+.farmer-entry span{color:#7d9181;font-size:12px}
 .status-message{margin-top:18px;background:#f7f0e4;color:#8e7148;text-align:left;padding:16px 19px;line-height:1.65;font-size:14px;border-radius:8px}
 .result{background:#fff;border:1px solid #e4ebe2;border-radius:16px;padding:32px;margin-top:22px}
 .demo-notice{background:#fbf2e0;color:#986a31;padding:13px 16px;border-radius:8px;margin-bottom:23px;line-height:1.6}
@@ -149,6 +182,7 @@ export default {
 .info-item span{color:#7a9283;font-size:12px}
 .info-item strong{font-weight:500;color:#2b4e3d}
 .timeline-section{border-top:1px solid #e8ede6;padding-top:20px}
+.logistics-section{padding-bottom:22px}.logistics-section h3 i{color:#527f5d}
 .timeline-section h3{font-size:19px;color:#264a39;margin:0 0 7px}
 .section-note{font-size:13px;color:#829389;line-height:1.6}
 .timeline{list-style:none;margin:24px 0 0;padding:0 0 0 12px;border-left:2px solid #d3e2d4}

@@ -9,6 +9,7 @@ public interface FarmerBatchService {
     FarmerBatchOptions options(Long farmerId);
     FarmerBatchPage list(Long farmerId, int pageNum, int pageSize);
     FarmerBatchRow find(Long farmerId, Long id);
+    Long findIdByTraceCode(Long farmerId, String traceCode);
     void create(Long farmerId, FarmerBatchForm form);
     void update(Long farmerId, Long id, FarmerBatchForm form);
     void submit(Long farmerId, Long id);

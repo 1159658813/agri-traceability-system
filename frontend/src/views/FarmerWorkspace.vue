@@ -17,7 +17,7 @@
       <router-link class="nav-current" to="/farmer/batches">
         溯源批次
       </router-link>
-      <span class="nav-disabled">农事与采收 <small>后续开放</small></span>
+      <router-link class="nav-current" to="/farmer/scan">扫码录入</router-link>
     </aside>
 
     <div class="workspace">

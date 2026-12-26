@@ -43,6 +43,12 @@ public class FarmerBatchController {
         return ok(service.list(ownerId(request), pageNum, pageSize));
     }
 
+    @GetMapping("/by-trace-code")
+    public ResponseEntity<AuthResult<Long>> findIdByTraceCode(HttpServletRequest request,
+            @RequestParam(name = "traceCode", required = false) String traceCode) {
+        return ok(service.findIdByTraceCode(ownerId(request), traceCode));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<AuthResult<FarmerBatchRow>> find(HttpServletRequest request,
             @PathVariable Long id) {

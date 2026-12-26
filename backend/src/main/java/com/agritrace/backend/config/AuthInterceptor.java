@@ -62,7 +62,7 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         if (!"GET".equalsIgnoreCase(method) && !"HEAD".equalsIgnoreCase(method)
                 && !AuthController.sameToken(AuthSession.csrfToken(session),
-                        request.getHeader("X-CSRF-Token"))) {
+                request.getHeader("X-CSRF-Token"))) {
             writeError(response, 403, "请求校验失败");
             return false;
         }
@@ -101,6 +101,10 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        if ("GET".equals(method) && "/api/farmer/batches/by-trace-code".equals(path)) {
+            return true;
+        }
+
         if ("/api/farmer/batches".equals(path)) {
             return "GET".equals(method) || "POST".equals(method);
         }
@@ -114,6 +118,9 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
         if (path.matches("/api/farmer/batches/[1-9][0-9]*/completeness")) {
             return "GET".equals(method);
+        }
+        if (path.matches("/api/farmer/batches/[1-9][0-9]*/records/logistics")) {
+            return "GET".equals(method) || "POST".equals(method);
         }
         if (path.matches("/api/farmer/batches/[1-9][0-9]*/records/extended")) {
             return "GET".equals(method);

@@ -12,12 +12,14 @@ import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FarmerBatchServiceImpl implements FarmerBatchService {
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final Pattern TRACE_CODE = Pattern.compile("[A-Za-z0-9_-]{4,80}");
     private final FarmerBatchMapper mapper;
 
     public FarmerBatchServiceImpl(FarmerBatchMapper mapper) {
@@ -48,6 +50,22 @@ public class FarmerBatchServiceImpl implements FarmerBatchService {
         FarmerBatchRow row = mapper.find(farmerId, id);
         if (row == null) throw new FarmerBatchProblem(404, "批次不存在或无权访问");
         return row;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Long findIdByTraceCode(Long farmerId, String traceCode) {
+        if (farmerId == null || farmerId < 1) {
+            throw new FarmerBatchProblem(403, "当前账号没有操作权限");
+        }
+        if (traceCode == null || !TRACE_CODE.matcher(traceCode).matches()) {
+            throw new FarmerBatchProblem(400, "溯源码格式不正确");
+        }
+        Long id = mapper.findIdByTraceCode(farmerId, traceCode);
+        if (id == null) {
+            throw new FarmerBatchProblem(404, "批次不存在或无权访问");
+        }
+        return id;
     }
 
     @Override

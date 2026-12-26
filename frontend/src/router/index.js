@@ -39,6 +39,10 @@ const AdminBatchReview = () => import(
     /* webpackChunkName: "manage-pages" */
     '../views/AdminBatchReview.vue'
     );
+const FarmerScan = () => import(
+    /* webpackChunkName: "farmer-pages" */
+    '../views/FarmerScan.vue'
+    );
 const FarmerRecords = () => import(
     /* webpackChunkName: "farmer-pages" */
     '../views/FarmerRecords.vue'
@@ -68,6 +72,11 @@ const router = new VueRouter({
       path: '/farmer/batches',
       name: 'FarmerBatches',
       component: FarmerBatches
+    },
+    {
+      path: '/farmer/scan',
+      name: 'FarmerScan',
+      component: FarmerScan
     },
     {
       path: '/farmer/batches/:batchId/records',

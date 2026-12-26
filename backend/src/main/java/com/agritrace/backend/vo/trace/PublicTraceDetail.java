@@ -21,6 +21,8 @@ public record PublicTraceDetail(
         LocalDateTime publishedAt,
         boolean demo,
         List<PublicTraceEvent> events,
-        boolean moreEvents
+        boolean moreEvents,
+        List<PublicLogisticsEvent> logisticsEvents,
+        boolean moreLogisticsEvents
 ) {
 }

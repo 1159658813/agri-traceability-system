@@ -25,3 +25,5 @@ export const addQuality = (batchId, form) => save(batchId, '/quality', 'POST', f
 export const editQuality = (batchId, id, form) => save(batchId, `/quality/${id}`, 'PUT', form);
 export const addCirculation = (batchId, form) => save(batchId, '/circulation', 'POST', form);
 export const editCirculation = (batchId, id, form) => save(batchId, `/circulation/${id}`, 'PUT', form);
+export const getPublishedLogistics = batchId => request(batchId, '/logistics');
+export const appendPublishedLogistics = (batchId, form) => save(batchId, '/logistics', 'POST', form);

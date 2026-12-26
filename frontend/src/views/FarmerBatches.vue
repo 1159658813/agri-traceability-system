@@ -46,8 +46,9 @@
           <p class="meta">溯源码：{{ item.traceCode }}（尚未发布时不可对游客查询）</p>
           <div class="actions">
             <router-link :to="`/farmer/batches/${item.id}/records`">
-              农事与采收记录
+              {{ item.status === 'PUBLISHED' ? '查看记录 / 更新物流' : '农事与采收记录' }}
             </router-link>
+            <button type="button" @click="labelBatch = item">溯源二维码</button>
             <button v-if="canEdit(item)" type="button" @click="openEdit(item)">编辑草稿</button>
             <button v-if="item.status === 'DRAFT'" type="button" class="primary"
                     :disabled="submittingId === item.id" @click="submit(item)">
@@ -55,7 +56,7 @@
             </button>
             <span v-else-if="item.status === 'REJECTED'" class="hint">修改后可重新提交</span>
             <span v-else-if="item.status === 'SUBMITTED'" class="hint">正在等待审核，暂不能编辑</span>
-            <span v-else class="hint">已发布批次不可直接修改</span>
+            <span v-else class="hint">已发布批次原记录锁定，可追加物流</span>
           </div>
         </article>
       </div>
@@ -66,6 +67,8 @@
         <button type="button" :disabled="loading || page.pageNum * page.pageSize >= page.total" @click="load(page.pageNum + 1)">下一页</button>
       </div>
     </main>
+
+    <BatchTraceLabel v-if="labelBatch" :batch="labelBatch" @close="labelBatch = null" />
 
     <div v-if="editing" class="overlay" @click.self="closeForm">
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="batch-title">
@@ -112,6 +115,7 @@
 
 <script>
 import { currentUser } from '../api/auth';
+import BatchTraceLabel from './components/BatchTraceLabel.vue';
 import {
   listBatchOptions, listFarmerBatches, createFarmerBatch,
   updateFarmerBatch, submitFarmerBatch
@@ -124,9 +128,11 @@ const blank = () => ({
 
 export default {
   name: 'FarmerBatches',
+  components: { BatchTraceLabel },
   data() {
     return {
       account: null, loading: true, saving: false, editing: false,
+      labelBatch: null,
       editId: null, submittingId: null, form: blank(), formError: '', error: '',
       options: { products: [], bases: [] }, original: null,
       page: { total: 0, pageNum: 1, pageSize: 10, records: [] }

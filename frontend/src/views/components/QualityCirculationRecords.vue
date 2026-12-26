@@ -218,6 +218,7 @@ export default {
         }
         if (this.editId) await editQuality(this.batchId, this.editId, this.qualityForm);
         else await addQuality(this.batchId, this.qualityForm);
+        this.$emit('saved', '质检记录已保存');
         this.dialog = '';
         await this.load();
       } catch (error) {
@@ -236,6 +237,7 @@ export default {
         }
         if (this.editId) await editCirculation(this.batchId, this.editId, this.circulationForm);
         else await addCirculation(this.batchId, this.circulationForm);
+        this.$emit('saved', '流通记录已保存');
         this.dialog = '';
         await this.load();
       } catch (error) {

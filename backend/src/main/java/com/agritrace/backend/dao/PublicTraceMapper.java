@@ -1,5 +1,6 @@
 package com.agritrace.backend.dao;
 
+import com.agritrace.backend.vo.trace.PublicLogisticsEvent;
 import com.agritrace.backend.vo.trace.PublicTraceBatchRow;
 import com.agritrace.backend.vo.trace.PublicTraceEvent;
 import java.math.BigDecimal;
@@ -35,21 +36,21 @@ public interface PublicTraceMapper {
             WHERE t.trace_code = #{traceCode} AND t.status = 'PUBLISHED'
             """)
     @ConstructorArgs({
-        @Arg(column = "id", javaType = Long.class),
-        @Arg(column = "batch_no", javaType = String.class),
-        @Arg(column = "trace_code", javaType = String.class),
-        @Arg(column = "product_name", javaType = String.class),
-        @Arg(column = "variety", javaType = String.class),
-        @Arg(column = "category_name", javaType = String.class),
-        @Arg(column = "base_name", javaType = String.class),
-        @Arg(column = "province", javaType = String.class),
-        @Arg(column = "city", javaType = String.class),
-        @Arg(column = "district", javaType = String.class),
-        @Arg(column = "planting_date", javaType = LocalDate.class),
-        @Arg(column = "planned_harvest_date", javaType = LocalDate.class),
-        @Arg(column = "estimated_quantity_kg", javaType = BigDecimal.class),
-        @Arg(column = "published_at", javaType = LocalDateTime.class),
-        @Arg(column = "demo", javaType = boolean.class)
+            @Arg(column = "id", javaType = Long.class),
+            @Arg(column = "batch_no", javaType = String.class),
+            @Arg(column = "trace_code", javaType = String.class),
+            @Arg(column = "product_name", javaType = String.class),
+            @Arg(column = "variety", javaType = String.class),
+            @Arg(column = "category_name", javaType = String.class),
+            @Arg(column = "base_name", javaType = String.class),
+            @Arg(column = "province", javaType = String.class),
+            @Arg(column = "city", javaType = String.class),
+            @Arg(column = "district", javaType = String.class),
+            @Arg(column = "planting_date", javaType = LocalDate.class),
+            @Arg(column = "planned_harvest_date", javaType = LocalDate.class),
+            @Arg(column = "estimated_quantity_kg", javaType = BigDecimal.class),
+            @Arg(column = "published_at", javaType = LocalDateTime.class),
+            @Arg(column = "demo", javaType = boolean.class)
     })
     PublicTraceBatchRow findPublished(@Param("traceCode") String traceCode);
 
@@ -83,11 +84,27 @@ public interface PublicTraceMapper {
             LIMIT 201
             """)
     @ConstructorArgs({
-        @Arg(column = "stage", javaType = String.class),
-        @Arg(column = "occurred_at", javaType = LocalDateTime.class),
-        @Arg(column = "title", javaType = String.class),
-        @Arg(column = "detail", javaType = String.class),
-        @Arg(column = "conclusion", javaType = String.class)
+            @Arg(column = "stage", javaType = String.class),
+            @Arg(column = "occurred_at", javaType = LocalDateTime.class),
+            @Arg(column = "title", javaType = String.class),
+            @Arg(column = "detail", javaType = String.class),
+            @Arg(column = "conclusion", javaType = String.class)
     })
     List<PublicTraceEvent> recentEvents(@Param("batchId") Long batchId);
+
+    @Select("""
+            SELECT l.event_type, l.event_at, l.public_city, l.created_at
+            FROM published_logistics_event l
+            JOIN trace_batch t ON t.id = l.batch_id
+            WHERE t.id = #{batchId} AND t.status = 'PUBLISHED'
+            ORDER BY l.event_at DESC, l.id DESC
+            LIMIT 201
+            """)
+    @ConstructorArgs({
+            @Arg(column = "event_type", javaType = String.class),
+            @Arg(column = "event_at", javaType = LocalDateTime.class),
+            @Arg(column = "public_city", javaType = String.class),
+            @Arg(column = "created_at", javaType = LocalDateTime.class)
+    })
+    List<PublicLogisticsEvent> recentLogistics(@Param("batchId") Long batchId);
 }

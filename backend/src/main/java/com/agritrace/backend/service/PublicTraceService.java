@@ -1,6 +1,7 @@
 package com.agritrace.backend.service;
 
 import com.agritrace.backend.dao.PublicTraceMapper;
+import com.agritrace.backend.vo.trace.PublicLogisticsEvent;
 import com.agritrace.backend.vo.trace.PublicTraceBatchRow;
 import com.agritrace.backend.vo.trace.PublicTraceDetail;
 import com.agritrace.backend.vo.trace.PublicTraceEvent;
@@ -38,11 +39,17 @@ public class PublicTraceService {
                 latest.subList(0, Math.min(MAX_EVENTS, latest.size())));
         Collections.reverse(chronological);
 
+        List<PublicLogisticsEvent> logistics = mapper.recentLogistics(batch.id());
+        if (logistics == null) logistics = List.of();
+        boolean moreLogistics = logistics.size() > MAX_EVENTS;
+        List<PublicLogisticsEvent> recentLogistics = List.copyOf(
+                logistics.subList(0, Math.min(MAX_EVENTS, logistics.size())));
+
         return new PublicTraceDetail(
                 batch.batchNo(), batch.traceCode(), batch.productName(), batch.variety(),
                 batch.categoryName(), batch.baseName(), batch.province(), batch.city(),
                 batch.district(), batch.plantingDate(), batch.plannedHarvestDate(),
                 batch.estimatedQuantityKg(), batch.publishedAt(), batch.demo(),
-                List.copyOf(chronological), more);
+                List.copyOf(chronological), more, recentLogistics, moreLogistics);
     }
 }
