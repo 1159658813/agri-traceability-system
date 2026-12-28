@@ -60,10 +60,10 @@
         </div>
         <form @submit.prevent="save">
           <label>农产品分类
-            <select v-model.number="form.categoryId" required>
-              <option :value="null" disabled>请选择产品分类</option>
-              <option v-for="category in selectableCategories" :key="category.id" :value="category.id">{{ category.categoryName }}</option>
-            </select>
+            <el-select v-model="form.categoryId" filterable placeholder="请选择或搜索分类" :disabled="saving" style="width:100%">
+              <el-option v-for="category in selectableCategories" :key="category.id" :value="category.id"
+                         :label="category.categoryName" :disabled="category.disabled === true" />
+            </el-select>
           </label>
           <label>产品名称
             <input v-model.trim="form.productName" maxlength="100" required placeholder="例如：章丘草莓" />
@@ -106,7 +106,7 @@ export default {
       if (!this.editId || !this.originalCategory) return this.categories;
       if (this.categories.some(category => category.id === this.originalCategory.id)) return this.categories;
       return [...this.categories, { ...this.originalCategory,
-        categoryName: `${this.originalCategory.categoryName}（原分类已停用）` }];
+        disabled: true, categoryName: `${this.originalCategory.categoryName}（原分类已停用）` }];
     }
   },
   mounted() { this.start(); },
@@ -156,7 +156,8 @@ export default {
       this.formError = '';
       this.saving = true;
       try {
-        if (!Number.isSafeInteger(this.form.categoryId) || this.form.categoryId <= 0) {
+        if (!Number.isSafeInteger(this.form.categoryId) || this.form.categoryId <= 0 ||
+            !this.categories.some(category => category.id === this.form.categoryId)) {
           throw new Error('请选择产品分类');
         }
         const payload = {

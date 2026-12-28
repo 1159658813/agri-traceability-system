@@ -1,11 +1,8 @@
-import http from './http';
+import { requestJson } from './request.js';
 
 function request(url, params) {
-  return http.get(url, { params }).then(res => {
-    const body = res.data;
-    if (!body || body.code !== 200) throw new Error((body && body.message) || '数据读取失败');
-    return body.data;
-  });
+  const query = params ? '?' + new URLSearchParams(params) : '';
+  return requestJson(url + query, {}, {fallback:'数据读取失败'});
 }
 
 export const getOverview = () => request('/api/public/stats/overview');

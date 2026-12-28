@@ -1,16 +1,8 @@
+import { requestJson } from './request.js';
 import { currentUser } from './auth';
 
 async function request(path, options = {}) {
-  const response = await fetch(`/api/farmer/bases${path}`, {
-    credentials: 'same-origin',
-    cache: 'no-store',
-    ...options
-  });
-  const body = await response.json();
-  if (!response.ok || body.code !== 200) {
-    throw new Error(body.message || '基地操作失败');
-  }
-  return body.data;
+  return requestJson(`/api/farmer/bases${path}`, options, {fallback:'基地操作失败'});
 }
 
 async function write(path, method, payload) {

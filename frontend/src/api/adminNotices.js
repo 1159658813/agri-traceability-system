@@ -1,3 +1,4 @@
+import { requestJson } from './request.js';
 const BASE = '/api/admin/notices';
 
 async function request(path = '', method = 'GET', body, csrfToken) {
@@ -10,10 +11,7 @@ async function request(path = '', method = 'GET', body, csrfToken) {
       options.body = JSON.stringify(body);
     }
   }
-  const response = await fetch(BASE + path, options);
-  const result = await response.json();
-  if (!response.ok || result.code !== 200) throw new Error(result.message || '公告操作失败');
-  return result.data;
+  return requestJson(BASE + path, options, {fallback:'公告操作失败'});
 }
 
 function noticePath(id) {

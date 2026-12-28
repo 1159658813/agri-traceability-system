@@ -5,13 +5,15 @@
       <h1>账号登录</h1>
       <p class="login-description">管理员和审核通过的农户均可使用已启用的账号登录。</p>
 
+      <p v-if="$route.query.reason === 'session'" class="login-error" role="status">登录已失效，请重新登录后继续操作。</p>
+      <p v-else-if="$route.query.reason === 'unavailable'" class="login-error" role="status">暂时无法验证登录状态，请检查网络后重试。</p>
       <form @submit.prevent="submitLogin">
         <label for="login-username">账号</label>
         <input id="login-username" v-model.trim="username" type="text"
-               autocomplete="username" maxlength="50" placeholder="请输入账号" required />
+               :disabled="submitting" autocomplete="username" maxlength="50" placeholder="请输入账号" required />
         <label for="login-password">密码</label>
         <input id="login-password" v-model="password" type="password"
-               autocomplete="current-password" maxlength="128" placeholder="请输入密码" required />
+               :disabled="submitting" autocomplete="current-password" maxlength="128" placeholder="请输入密码" required />
         <p v-if="error" class="login-error" role="alert">{{ error }}</p>
         <button type="submit" :disabled="submitting">
           {{ submitting ? '正在验证...' : '登录工作台' }}
@@ -23,6 +25,8 @@
 </template>
 
 <script>
+import { login } from "../../api/auth";
+import { safeReturnPath } from "../../router/authGuard";
 export default {
   name: 'LoginPage',
   data() {
@@ -34,30 +38,13 @@ export default {
       this.error = '';
       this.submitting = true;
       try {
-        const response = await fetch('/api/auth/login', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: this.username, password: this.password })
-        });
-        const result = await response.json();
-        if (!response.ok || result.code !== 200) {
-          this.error = result.message || '登录失败，请检查账号密码';
-          return;
-        }
+        const account = await login(this.username, this.password);
         this.password = '';
-        const role = result.data.roleCode;
-        const home = role === 'ADMIN' ? '/manage' : role === 'FARMER' ? '/farmer' : null;
-        if (!home) {
-          this.error = '当前账号角色未开放';
-          return;
-        }
-        const redirect = this.$route.query.redirect;
-        const allowed = typeof redirect === 'string' &&
-          (redirect === home || redirect.startsWith(`${home}/`));
-        await this.$router.replace(allowed ? redirect : home);
+        const target = safeReturnPath(this.$route.query.redirect, account && account.roleCode);
+        if (!target) { this.error = '当前账号角色未开放'; return; }
+        await this.$router.replace(target);
       } catch (error) {
-        this.error = '暂时无法连接服务器，请检查后端是否启动';
+        this.error = error.message || '登录失败，请稍后重试';
       } finally {
         this.submitting = false;
       }

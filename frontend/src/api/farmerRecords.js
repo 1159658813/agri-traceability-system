@@ -1,14 +1,8 @@
+import { requestJson } from './request.js';
 import { currentUser } from './auth';
 
 async function request(batchId, suffix = '', options = {}) {
-  const response = await fetch(`/api/farmer/batches/${encodeURIComponent(batchId)}/records${suffix}`, {
-    credentials: 'same-origin', cache: 'no-store', ...options
-  });
-  const result = await response.json();
-  if (!response.ok || result.code !== 200) {
-    throw new Error(result.message || '生产记录操作失败');
-  }
-  return result.data;
+  return requestJson(`/api/farmer/batches/${encodeURIComponent(batchId)}/records${suffix}`, options, {fallback:'生产记录操作失败'});
 }
 
 async function save(batchId, suffix, method, form) {

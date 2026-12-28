@@ -28,24 +28,26 @@
     <div class="shell-main">
       <header class="topbar">
         <div class="top-left">
-          <button class="mobile-menu" aria-label="打开导航" @click="menuOpen = true"><i class="el-icon-s-unfold"></i></button>
+          <button class="mobile-menu" aria-label="打开导航" :aria-expanded="String(menuOpen)" @click="menuOpen = true"><i class="el-icon-s-unfold"></i></button>
           <div class="section-marker">产地溯源管理</div>
           <div class="top-divider"></div>
           <div class="top-crumb">{{ currentTitle }}</div>
         </div>
-        <div class="top-right"><button class="back-to-site" @click="go('/')">返回公众首页</button><span class="environment"><span class="environment-dot"></span> <AccountGreeting /></span><span class="top-avatar">农</span></div>
+        <div class="top-right"><button class="back-to-site" @click="go('/')">返回公众首页</button><span class="environment"><span class="environment-dot"></span> <AccountGreeting /></span><button class="logout-button" type="button" :disabled="loggingOut" @click="signOut">{{ loggingOut ? '退出中…' : '退出登录' }}</button></div>
       </header>
+      <p v-if="logoutError" class="logout-error" role="alert">{{ logoutError }}</p>
       <main class="page-viewport"><router-view /></main>
       <footer class="global-footer"><span>田野档案 · 农产品产地溯源信息管理系统</span></footer>
     </div>
   </div>
 </template>
 <script>
+import { currentUser, logout } from '../api/auth';
 import AccountGreeting from './AccountGreeting.vue';
 import { ADMIN_GROUPS, adminTitle } from '../utils/adminNavigation';
 export default {
   name: 'AppShell',
-  data() { return { menuOpen: false, groups: ADMIN_GROUPS }; },
+  data() { return { menuOpen: false, groups: ADMIN_GROUPS, loggingOut: false, logoutError: '' }; },
   computed: {
     currentTitle() {
       return adminTitle(this.$route.name);
@@ -53,6 +55,18 @@ export default {
   },
   watch: { '$route.path'() { this.menuOpen = false; } },
   methods: {
+    async signOut() {
+      if (this.loggingOut) return;
+      this.loggingOut = true;
+      this.logoutError = '';
+      try {
+        const account = await currentUser();
+        await logout(account.csrfToken);
+        await this.$router.replace('/login');
+      } catch (error) {
+        this.logoutError = error.message || '退出登录失败';
+      } finally { this.loggingOut = false; }
+    },
     go(path) { if (this.$route.path !== path) this.$router.push(path); this.menuOpen = false; }
   },
   components: {
@@ -94,4 +108,9 @@ export default {
   .shell-main { margin-left: 0; }
 }
 
+.logout-button{border:1px solid #dce6dd;background:white;color:#385345;padding:9px 13px;border-radius:7px;cursor:pointer;white-space:nowrap;font-size:13px}
+.logout-button:disabled{opacity:.55;cursor:not-allowed}
+.logout-error{margin:12px 20px 0;color:#a94442;background:#fff2f0;padding:10px;border-radius:7px}
+.top-left{min-width:0}.top-crumb{overflow-wrap:anywhere}.top-right{gap:12px}
+@media(max-width: 480px){.topbar{padding:0 10px;height:auto;min-height:66px;flex-basis:auto;gap:6px}.mobile-menu{margin-right:6px}.top-right{gap:6px;flex-shrink:0}.back-to-site,.logout-button{padding:8px 6px;font-size:12px}.top-crumb{font-size:13px}}
 </style>

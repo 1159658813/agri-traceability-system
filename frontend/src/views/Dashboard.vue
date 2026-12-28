@@ -114,7 +114,7 @@
       </div>
     </section>
     <footer class="dashboard-footer">
-      <span>统计范围包含历史档案及样例记录。</span>
+      <span>统计范围为系统现有档案，以当前数据库记录为准。</span>
       <router-link to="/search">查看公众溯源 <i class="el-icon-right"></i></router-link>
     </footer>
   </div>

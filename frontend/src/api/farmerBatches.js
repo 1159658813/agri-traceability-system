@@ -1,15 +1,9 @@
+import { requestJson } from './request.js';
 import { currentUser } from './auth';
 import { buildFarmerBatchQuery } from '../utils/farmerWorkspace';
 
 async function request(path, options = {}) {
-  const response = await fetch(`/api/farmer/batches${path}`, {
-    credentials: 'same-origin', cache: 'no-store', ...options
-  });
-  const result = await response.json();
-  if (!response.ok || result.code !== 200) {
-    throw new Error(result.message || '批次操作失败');
-  }
-  return result.data;
+  return requestJson(`/api/farmer/batches${path}`, options, {fallback:'批次操作失败'});
 }
 
 async function write(path, method, data) {

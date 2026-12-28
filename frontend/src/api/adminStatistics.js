@@ -1,19 +1,6 @@
+import { requestJson } from './request.js';
 async function request(path) {
-  const response = await fetch(path, {
-    method: 'GET',
-    credentials: 'same-origin',
-    cache: 'no-store'
-  });
-  let result;
-  try {
-    result = await response.json();
-  } catch (error) {
-    throw new Error('管理员统计服务暂时不可用');
-  }
-  if (!response.ok || result.code !== 200) {
-    throw new Error(result.message || '读取统计数据失败');
-  }
-  return result.data;
+  return requestJson(path, {method:'GET'}, {fallback:'读取统计数据失败'});
 }
 
 export function getAdminStatistics() {

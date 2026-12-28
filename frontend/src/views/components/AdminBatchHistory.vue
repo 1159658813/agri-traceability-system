@@ -23,7 +23,7 @@
         <p v-if="history.auditTotal > history.audits.length" class="history-muted">仅显示最近 100 条审核日志。</p>
 
         <h3>资料完整性评分快照 <small>共 {{ history.snapshotTotal }} 条</small></h3>
-        <p v-if="!history.snapshots.length" class="history-muted">暂无历史评分；仅查看实时预览不会生成快照。</p>
+        <p v-if="!history.snapshots.length" class="history-muted">暂无历史评分；查看实时评分不会生成快照。</p>
         <ol v-else class="history-list">
           <li v-for="snapshot in history.snapshots" :key="snapshot.id">
             <div class="history-heading">

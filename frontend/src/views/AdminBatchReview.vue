@@ -6,7 +6,7 @@
         <h1>批次审核</h1>
         <p>审核农户提交的溯源批次，记录审核人及审核决定。</p>
       </div>
-      <button class="plain-button" type="button" @click="load">刷新列表</button>
+      <button class="plain-button" type="button" :disabled="saving" @click="load">刷新列表</button>
     </header>
 
     <div class="notice">
@@ -15,7 +15,7 @@
 
     <div class="toolbar">
       <label for="batch-review-status">审核状态</label>
-      <select id="batch-review-status" v-model="status" @change="changeStatus">
+      <select id="batch-review-status" v-model="status" :disabled="saving" @change="changeStatus">
         <option value="SUBMITTED">待审核</option>
         <option value="PUBLISHED">已发布</option>
         <option value="REJECTED">已驳回</option>
@@ -52,7 +52,7 @@
 
         <div class="completeness-controls">
           <button type="button" class="plain-button" :aria-expanded="reportBatchId === item.id"
-                  @click="toggleCompleteness(item)">
+                  :disabled="saving" @click="toggleCompleteness(item)">
             {{ reportBatchId === item.id ? '收起完整性评分' : '查看完整性评分' }}
           </button>
           <span v-if="reportBatchId === item.id && reportLoading" class="fine-print">正在计算评分...</span>
@@ -127,10 +127,10 @@
         <div v-if="item.status === 'SUBMITTED'" class="review-actions">
           <template v-if="editingId === item.id">
             <label :for="`batch-comment-${item.id}`">审核意见</label>
-            <textarea :id="`batch-comment-${item.id}`" v-model="comment" maxlength="450"
+            <textarea :id="`batch-comment-${item.id}`" v-model="comment" :disabled="saving" maxlength="450"
                       rows="3" placeholder="驳回时必须说明原因"></textarea>
             <label class="confirm-materials">
-              <input v-model="materialsChecked" type="checkbox" />
+              <input v-model="materialsChecked" :disabled="saving" type="checkbox" />
               我已核对检测机构、报告编号、结论及关联凭证，并确认材料与本批次一致。
             </label>
             <p v-if="item.sampleBatch" class="fine-print">该批次含样例标记，发布后仍标为样例。</p>
@@ -150,16 +150,16 @@
                       @click="editingId = null">取消</button>
             </div>
           </template>
-          <button v-else type="button" class="plain-button" @click="begin(item)">审核此批次</button>
+          <button v-else type="button" class="plain-button" :disabled="saving" @click="begin(item)">审核此批次</button>
         </div>
       </article>
     </div>
 
     <div class="pager">
-      <button class="plain-button" type="button" :disabled="loading || pageNum <= 1"
+      <button class="plain-button" type="button" :disabled="saving || loading || pageNum <= 1"
               @click="go(pageNum - 1)">上一页</button>
       <span>第 {{ pageNum }} / {{ pages }} 页</span>
-      <button class="plain-button" type="button" :disabled="loading || pageNum >= pages"
+      <button class="plain-button" type="button" :disabled="saving || loading || pageNum >= pages"
               @click="go(pageNum + 1)">下一页</button>
     </div>
   </section>
@@ -182,6 +182,7 @@ export default {
       total: 0,
       records: [],
       loading: false,
+      listSerial: 0,
       saving: false,
       editingId: null,
       comment: '',
@@ -199,6 +200,7 @@ export default {
     pages() { return Math.max(1, Math.ceil(this.total / this.pageSize)); }
   },
   mounted() { this.load(); },
+  beforeDestroy() { this.listSerial++; this.reportSerial++; },
   methods: {
     conclusionName(value) {
       return { PASS: '通过', FAIL: '不通过', PENDING: '待检测' }[value] || value;
@@ -208,31 +210,42 @@ export default {
     },
     formatDate(value) { return value ? String(value).replace('T', ' ').slice(0, 16) : '—'; },
     changeStatus() {
+      if (this.saving) return;
       this.pageNum = 1;
       this.editingId = null;
       this.load();
     },
     go(page) {
+      if (this.saving) return;
       this.pageNum = page;
       this.editingId = null;
       this.load();
     },
     async load() {
+      const serial = ++this.listSerial;
+      this.editingId = null;
+      this.comment = "";
+      this.materialsChecked = false;
       this.resetReport();
       this.photoBatchId = null;
       this.loading = true;
       this.error = '';
       try {
         const data = await getAdminBatches(this.status, this.pageNum, this.pageSize);
+        if (serial !== this.listSerial) return;
         this.records = data.records || [];
         this.total = data.total || 0;
+        if (this.pageNum > this.pages) { this.pageNum = this.pages; return this.load(); }
       } catch (error) {
+        if (serial !== this.listSerial) return;
+        this.records = []; this.total = 0;
         this.error = error.message || '读取审核列表失败';
       } finally {
-        this.loading = false;
+        if (serial === this.listSerial) this.loading = false;
       }
     },
     begin(item) {
+      if (this.saving || this.loading) return;
       this.editingId = item.id;
       this.comment = '';
       this.materialsChecked = false;
@@ -278,7 +291,7 @@ export default {
       }
     },
     async submit(item, decision) {
-      if (this.saving) return;
+      if (this.saving || this.loading || this.editingId !== item.id) return;
       if (decision === 'REJECT' && !this.comment.trim()) {
         this.error = '驳回时必须填写审核意见';
         return;
@@ -296,12 +309,14 @@ export default {
           ? '确认发布该批次至公众查询与统计？发布后不可撤销。'
           : '确认驳回该批次并要求农户修改？';
       if (!window.confirm(prompt)) return;
+      const comment = this.comment.trim();
+      const confirmed = this.materialsChecked;
       this.saving = true;
       this.error = '';
       try {
         const account = await currentUser();
         if (account.roleCode !== 'ADMIN') throw new Error('当前账号没有管理员权限');
-        await reviewBatch(item.id, decision, this.comment.trim(), account.csrfToken, this.materialsChecked);
+        await reviewBatch(item.id, decision, comment, account.csrfToken, confirmed);
         this.editingId = null;
         this.comment = '';
         this.materialsChecked = false;
@@ -382,4 +397,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 750px) { .batch-review-page { padding: 20px 14px; } .page-header, .completeness-head { flex-direction: column; align-items: flex-start; } .details, .completeness-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .completeness-rules { grid-template-columns: 1fr; } }
 .logistics-link { display:inline-block; text-decoration:none; }
+.card-head>div,.details dd,.quality-entry,.remark{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.toolbar,.pager,.buttons{flex-wrap:wrap}}
 </style>

@@ -41,6 +41,7 @@
 </template>
 
 <script>
+import { requestJson } from "../../api/request";
 export default {
   name: 'FarmerApply',
   data() {
@@ -67,13 +68,9 @@ export default {
         const data = new FormData();
         Object.entries(this.form).forEach(([key, value]) => data.append(key, value));
         data.append('proofFile', this.file);
-        const response = await fetch('/api/public/farmer-applications', {
-          method: 'POST', credentials: 'same-origin', body: data
-        });
-        const result = await response.json();
-        if (!response.ok || result.code !== 200) {
-          throw new Error(result.message || '申请提交失败');
-        }
+        await requestJson('/api/public/farmer-applications', {
+          method: 'POST', body: data
+        }, { fallback: '申请提交失败', notifySession: false });
         this.form.password = '';
         this.submitted = true;
       } catch (error) {

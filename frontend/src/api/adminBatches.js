@@ -1,14 +1,6 @@
+import { requestJson } from './request.js';
 async function request(path, options = {}) {
-  const response = await fetch(`/api/admin/batches${path}`, {
-    credentials: 'same-origin',
-    cache: 'no-store',
-    ...options
-  });
-  const result = await response.json();
-  if (!response.ok || result.code !== 200) {
-    throw new Error(result.message || '请求失败');
-  }
-  return result.data;
+  return requestJson(`/api/admin/batches${path}`, options, {fallback:'批次审核请求失败'});
 }
 
 export function getAdminBatches(status, pageNum = 1, pageSize = 10) {

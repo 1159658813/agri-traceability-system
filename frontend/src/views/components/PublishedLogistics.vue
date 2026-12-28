@@ -39,7 +39,7 @@
           <input v-model.trim="form.logisticsNo" maxlength="100" :disabled="saving" placeholder="有真实单号时填写" />
         </label>
         <label>备注
-          <textarea v-model.trim="form.remark" rows="3" maxlength="500" :disabled="saving" placeholder="填写物流相关补充说明；样例记录保留标识"></textarea>
+          <textarea v-model.trim="form.remark" rows="3" maxlength="500" :disabled="saving" placeholder="补充物流相关说明"></textarea>
         </label>
       </details>
       <p class="form-note">保存后不可编辑或删除。如有录入错误，应保留旧节点并追加正确记录。录入账号与时间由系统记录。</p>

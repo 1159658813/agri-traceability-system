@@ -6,14 +6,14 @@
         <h1>入驻申请审核</h1>
         <p class="description">查看入驻申请、核验资质材料并记录审核决定。</p>
       </div>
-      <button class="refresh-button" type="button" @click="load">刷新列表</button>
+      <button class="refresh-button" type="button" :disabled="saving" @click="load">刷新列表</button>
     </header>
 
     <div class="notice-bar">资质材料须由管理员人工核验。</div>
 
     <div class="toolbar">
       <label for="review-status">申请状态</label>
-      <select id="review-status" v-model="status" @change="changeStatus">
+      <select id="review-status" v-model="status" :disabled="saving" @change="changeStatus">
         <option value="PENDING">待审核</option>
         <option value="APPROVED">已通过</option>
         <option value="REJECTED">已驳回</option>
@@ -52,10 +52,10 @@
         <div v-if="item.reviewStatus === 'PENDING'" class="review-actions">
           <template v-if="editingId === item.id">
             <label :for="`comment-${item.id}`">审核意见</label>
-            <textarea :id="`comment-${item.id}`" v-model="comment" maxlength="500"
+            <textarea :id="`comment-${item.id}`" v-model="comment" :disabled="saving" maxlength="500"
                       rows="3" placeholder="驳回申请时必须填写原因"></textarea>
             <label v-if="!item.demoProof" class="proof-confirm">
-              <input v-model="proofChecked" type="checkbox" /> 我已核对附件内容并确认可以进行人工审核
+              <input v-model="proofChecked" :disabled="saving" type="checkbox" /> 我已核对附件内容并确认可以进行人工审核
             </label>
             <div class="action-buttons">
               <button type="button" class="approve" :disabled="saving" @click="submit(item, 'APPROVED')">{{ saving ? '处理中...' : '通过申请' }}</button>
@@ -63,15 +63,15 @@
               <button type="button" class="cancel" :disabled="saving" @click="editingId = null">取消</button>
             </div>
           </template>
-          <button v-else type="button" class="review-button" @click="startReview(item)">处理这条申请</button>
+          <button v-else type="button" class="review-button" :disabled="saving" @click="startReview(item)">处理这条申请</button>
         </div>
       </article>
     </div>
 
     <div class="pager">
-      <button type="button" :disabled="loading || pageNum <= 1" @click="toPage(pageNum - 1)">上一页</button>
+      <button type="button" :disabled="saving || loading || pageNum <= 1" @click="toPage(pageNum - 1)">上一页</button>
       <span>第 {{ pageNum }} / {{ pages }} 页</span>
-      <button type="button" :disabled="loading || pageNum >= pages" @click="toPage(pageNum + 1)">下一页</button>
+      <button type="button" :disabled="saving || loading || pageNum >= pages" @click="toPage(pageNum + 1)">下一页</button>
     </div>
   </section>
 </template>
@@ -90,6 +90,7 @@ export default {
       total: 0,
       records: [],
       loading: false,
+      listSerial: 0,
       saving: false,
       error: '',
       editingId: null,
@@ -101,6 +102,7 @@ export default {
     pages() { return Math.max(1, Math.ceil(this.total / this.pageSize)); }
   },
   mounted() { this.load(); },
+  beforeDestroy() { this.listSerial++; },
   methods: {
     statusName(value) {
       return { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已驳回' }[value] || value;
@@ -109,35 +111,46 @@ export default {
       return value ? String(value).replace('T', ' ').slice(0, 16) : '—';
     },
     changeStatus() {
+      if (this.saving) return;
       this.pageNum = 1;
       this.editingId = null;
       this.load();
     },
     toPage(value) {
+      if (this.saving) return;
       this.pageNum = value;
       this.load();
     },
     async load() {
+      const serial = ++this.listSerial;
+      this.editingId = null;
+      this.comment = "";
+      this.proofChecked = false;
       this.loading = true;
       this.error = '';
       try {
         const data = await getApplications(this.status, this.pageNum, this.pageSize);
+        if (serial !== this.listSerial) return;
         this.records = data.records || [];
         this.total = data.total || 0;
+        if (this.pageNum > this.pages) { this.pageNum = this.pages; return this.load(); }
       } catch (error) {
+        if (serial !== this.listSerial) return;
+        this.records = []; this.total = 0;
         this.error = error.message || '无法读取申请记录';
       } finally {
-        this.loading = false;
+        if (serial === this.listSerial) this.loading = false;
       }
     },
     startReview(item) {
+      if (this.saving || this.loading) return;
       this.editingId = item.id;
       this.comment = '';
       this.proofChecked = false;
       this.error = '';
     },
     async submit(item, decision) {
-      if (this.saving) return;
+      if (this.saving || this.loading || this.editingId !== item.id) return;
       if (!item.demoProof && !this.proofChecked) {
         this.error = '请先核对并确认已查看证明材料';
         return;
@@ -147,12 +160,13 @@ export default {
         return;
       }
       if (!window.confirm(`确定${decision === 'APPROVED' ? '通过' : '驳回'}这条申请吗？`)) return;
+      const comment = this.comment.trim();
       this.saving = true;
       this.error = '';
       try {
         const account = await currentUser();
         if (account.roleCode !== 'ADMIN') throw new Error('当前账号没有管理员权限');
-        await reviewApplication(item.id, decision, this.comment.trim(), account.csrfToken);
+        await reviewApplication(item.id, decision, comment, account.csrfToken);
         this.editingId = null;
         this.comment = '';
         await this.load();
@@ -208,5 +222,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .proof-link { color: #32644c; text-decoration: underline; }
 .proof-confirm { display: flex !important; align-items: center; gap: 8px; font-size: 13px; color: #4d654e; margin: 8px 0; }
 .proof-confirm input { width: auto; }
+.application-title>div,.information dd,.application-note{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.toolbar,.pager,.action-buttons{flex-wrap:wrap}}
 </style>
 

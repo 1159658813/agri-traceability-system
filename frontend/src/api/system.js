@@ -1,5 +1,5 @@
-import http from './http';
+import { requestEnvelope } from './request.js';
 
-export function getSystemStatus() {
-  return http.get('/api/system/status');
+export async function getSystemStatus() {
+  return {data:await requestEnvelope('/api/system/status', {}, {fallback:'系统状态暂时无法读取'})};
 }

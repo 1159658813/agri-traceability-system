@@ -5,7 +5,7 @@
       <h1>农产品溯源查询</h1>
       <p>消费者无需登录。仅展示已经审核发布、当前有效的批次资料。</p>
       <form @submit.prevent="submit">
-        <el-input v-model.trim="code" maxlength="80" placeholder="请输入溯源码" clearable />
+        <el-input v-model.trim="code" maxlength="80" placeholder="请输入溯源码" aria-label="溯源码" clearable />
         <el-button type="primary" native-type="submit" :loading="loading">查询</el-button>
       </form>
       <p class="search-note">溯源资料为平台登记信息，不代表独立质量认证。</p>
@@ -116,10 +116,12 @@ export default {
   },
   watch: {
     '$route.query.code'(value) {
-      if (typeof value === 'string' && value !== this.code) {
-        this.code = value;
-        this.submit();
-      }
+      this.requestId++;
+      this.code = typeof value === 'string' ? value : '';
+      this.result = null;
+      this.loading = false;
+      this.errorMessage = '';
+      if (this.code) this.submit();
     }
   },
   beforeDestroy() {
@@ -202,4 +204,6 @@ export default {
 .privacy-note{background:#f5f7f3;padding:13px 16px;color:#819286;font-size:12px;border-radius:8px;line-height:1.7;margin-top:20px}
 .return{text-align:center;margin-top:25px}.return a{color:#3c7351;font-size:14px}
 @media(max-width:650px){.search-header{padding:32px 17px}.search-header form{flex-direction:column}.result{padding:22px 16px}.info-grid{grid-template-columns:1fr}.result-heading h2{font-size:22px}}
+.search-header form .el-input{min-width:0}.search-header form .el-button{flex-shrink:0}
+.info-item,.event-content,.result-heading{min-width:0;overflow-wrap:anywhere}
 </style>

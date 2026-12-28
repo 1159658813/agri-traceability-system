@@ -48,7 +48,7 @@ export default {
           if(this.page>last){this.page=last;return this.load();}
         }
       }catch(e){
-        if(id===this.requestId)this.error=e.response && e.response.status===404?'该公告不存在或当前不可查看':'公告数据暂时无法读取';
+        if(id===this.requestId)this.error=e.status===404?'该公告不存在或当前不可查看':'公告数据暂时无法读取';
       }finally{if(id===this.requestId)this.loading=false;}
     }
   }

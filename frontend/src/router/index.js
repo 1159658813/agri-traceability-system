@@ -2,12 +2,14 @@ import Vue from 'vue';
 import VueRouter from 'vue-router';
 import PublicLayout from '../layouts/PublicLayout.vue';
 import Home from '../views/public/Home.vue';
-import { checkManageAccess } from './authGuard';
+import { setSessionExpiredHandler } from '../api/request';
+import { checkManageAccess, protectedHome } from './authGuard';
 import { legacyAdminRoute } from '../utils/adminNavigation';
 const Search = () => import(/* webpackChunkName: "public-pages" */ '../views/public/Search.vue');
 const Notices = () => import(/* webpackChunkName: "public-pages" */ '../views/public/Notices.vue');
 const AppShell = () => import(/* webpackChunkName: "manage-pages" */ '../components/AppShell.vue');
 const AdminNotices = () => import(/* webpackChunkName: "manage-pages" */ '../views/AdminNotices.vue');
+const AdminProductCategories = () => import(/* webpackChunkName: "manage-pages" */ '../views/AdminProductCategories.vue');
 const AdminArchives = () => import(/* webpackChunkName: "manage-pages" */ '../views/AdminArchives.vue');
 const Dashboard = () => import(/* webpackChunkName: "manage-pages" */ '../views/Dashboard.vue');
 const Bases = () => import(/* webpackChunkName: "manage-pages" */ '../views/Bases.vue');
@@ -100,6 +102,7 @@ const router = new VueRouter({
                 {path:'',name:'dashboard',component:Dashboard},
                 {path:'bases',name:'bases',component:Bases},
                 {path:'logistics',name:'AdminLogistics',component:AdminLogistics},
+                {path:'product-categories',name:'AdminProductCategories',component:AdminProductCategories},
                 {path:'products',name:'AdminProductArchives',component:AdminArchives,props:{mode:'products'}},
                 {path:'batches',name:'AdminBatchArchives',component:AdminArchives,props:{mode:'batches'}},
                 {path:'records',name:'AdminProductionRecords',component:AdminArchives,props:{mode:'records'}},
@@ -125,5 +128,13 @@ const router = new VueRouter({
 
 // 后端身份与角色校验是管理入口的权限依据。
 router.beforeEach(checkManageAccess);
+let redirecting = false;
+setSessionExpiredHandler(() => {
+    const route = router.currentRoute;
+    if (redirecting || !protectedHome(route.path)) return;
+    redirecting = true;
+    router.replace({ path: '/login', query: { redirect: route.fullPath, reason: 'session' } })
+        .catch(() => {}).finally(() => { redirecting = false; });
+});
 
 export default router;
