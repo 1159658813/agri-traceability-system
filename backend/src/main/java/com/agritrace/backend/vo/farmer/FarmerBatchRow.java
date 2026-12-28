@@ -6,6 +6,10 @@ import java.time.LocalDateTime;
 
 public class FarmerBatchRow {
     private Long id;
+    private boolean sampleBatch;
+
+    public boolean isSampleBatch() { return sampleBatch; }
+    public void setSampleBatch(boolean sampleBatch) { this.sampleBatch = sampleBatch; }
     private String batchNo;
     private String traceCode;
     private Long productId;

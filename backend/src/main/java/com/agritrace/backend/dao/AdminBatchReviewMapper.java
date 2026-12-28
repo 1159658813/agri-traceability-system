@@ -28,10 +28,8 @@ public interface AdminBatchReviewMapper {
                    (SELECT COUNT(*) FROM harvest_record hr WHERE hr.batch_id = t.id) AS harvest_count,
                    (SELECT COUNT(*) FROM quality_inspection qi WHERE qi.batch_id = t.id) AS quality_count,
                    (SELECT COUNT(*) FROM circulation_record cr WHERE cr.batch_id = t.id) AS circulation_count,
-                   CASE WHEN p.product_name LIKE '【演示】%'
-                            AND b.base_name LIKE '【演示】%'
-                            AND COALESCE(t.remark, '') LIKE '【演示】%'
-                        THEN 1 ELSE 0 END AS demo_eligible
+                   CASE WHEN (""" + PublicTraceMapper.SAMPLE_MARKERS + """
+                   ) THEN 1 ELSE 0 END AS sample_batch
             FROM trace_batch t
             JOIN agri_product p ON p.id = t.product_id
             JOIN planting_base b ON b.id = t.base_id
@@ -42,24 +40,24 @@ public interface AdminBatchReviewMapper {
             LIMIT #{size} OFFSET #{offset}
             """)
     @Results(id = "adminBatchReviewRow", value = {
-        @Result(column = "id", property = "id", id = true),
-        @Result(column = "batch_no", property = "batchNo"),
-        @Result(column = "trace_code", property = "traceCode"),
-        @Result(column = "product_name", property = "productName"),
-        @Result(column = "base_name", property = "baseName"),
-        @Result(column = "username", property = "username"),
-        @Result(column = "display_name", property = "displayName"),
-        @Result(column = "planting_date", property = "plantingDate"),
-        @Result(column = "planned_harvest_date", property = "plannedHarvestDate"),
-        @Result(column = "status", property = "status"),
-        @Result(column = "remark", property = "remark"),
-        @Result(column = "updated_at", property = "updatedAt"),
-        @Result(column = "published_at", property = "publishedAt"),
-        @Result(column = "farm_count", property = "farmCount"),
-        @Result(column = "harvest_count", property = "harvestCount"),
-        @Result(column = "quality_count", property = "qualityCount"),
-        @Result(column = "circulation_count", property = "circulationCount"),
-        @Result(column = "demo_eligible", property = "demoEligible")
+            @Result(column = "id", property = "id", id = true),
+            @Result(column = "batch_no", property = "batchNo"),
+            @Result(column = "trace_code", property = "traceCode"),
+            @Result(column = "product_name", property = "productName"),
+            @Result(column = "base_name", property = "baseName"),
+            @Result(column = "username", property = "username"),
+            @Result(column = "display_name", property = "displayName"),
+            @Result(column = "planting_date", property = "plantingDate"),
+            @Result(column = "planned_harvest_date", property = "plannedHarvestDate"),
+            @Result(column = "status", property = "status"),
+            @Result(column = "remark", property = "remark"),
+            @Result(column = "updated_at", property = "updatedAt"),
+            @Result(column = "published_at", property = "publishedAt"),
+            @Result(column = "farm_count", property = "farmCount"),
+            @Result(column = "harvest_count", property = "harvestCount"),
+            @Result(column = "quality_count", property = "qualityCount"),
+            @Result(column = "circulation_count", property = "circulationCount"),
+            @Result(column = "sample_batch", property = "sampleBatch")
     })
     List<BatchReviewRow> list(@Param("status") String status,
                               @Param("size") int size, @Param("offset") long offset);
@@ -72,13 +70,20 @@ public interface AdminBatchReviewMapper {
             JOIN agri_product p ON p.id = t.product_id AND p.owner_id = t.owner_id AND p.status = 1
             JOIN planting_base b ON b.id = t.base_id AND b.owner_id = t.owner_id AND b.status = 1
             JOIN sys_user u ON u.id = t.owner_id AND u.role_code = 'FARMER' AND u.status = 1
+            JOIN product_category pc ON pc.id = p.category_id AND pc.status = 1
             WHERE t.id = #{id} AND t.status = 'SUBMITTED'
               AND t.planting_date IS NOT NULL
-              AND p.product_name LIKE '【演示】%'
-              AND b.base_name LIKE '【演示】%'
-              AND COALESCE(t.remark, '') LIKE '【演示】%'
             """)
-    int canPublishDemo(@Param("id") Long id);
+    int canPublish(@Param("id") Long id);
+
+    @Select("""
+            SELECT COUNT(*) FROM trace_batch t
+            JOIN agri_product p ON p.id = t.product_id
+            JOIN planting_base b ON b.id = t.base_id
+            WHERE t.id = #{id} AND (""" + PublicTraceMapper.SAMPLE_MARKERS + """
+            )
+            """)
+    int isSample(@Param("id") Long id);
 
     @Update("""
             UPDATE trace_batch SET status = 'PUBLISHED', published_at = NOW()

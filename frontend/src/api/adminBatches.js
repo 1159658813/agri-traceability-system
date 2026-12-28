@@ -20,13 +20,13 @@ export function getAdminBatchCompleteness(batchId) {
   return request(`?${query}`);
 }
 
-export function reviewBatch(id, decision, comment, csrfToken) {
+export function reviewBatch(id, decision, comment, csrfToken, materialsChecked = false) {
   return request(`/${id}/review`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-CSRF-Token': csrfToken
     },
-    body: JSON.stringify({ decision, comment })
+    body: JSON.stringify({ decision, comment, materialsChecked })
   });
 }

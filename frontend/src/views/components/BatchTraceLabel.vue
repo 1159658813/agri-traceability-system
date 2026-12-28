@@ -25,7 +25,7 @@
             <figcaption>微信扫一扫 · 查询溯源信息</figcaption>
           </figure>
           <code class="label-code">{{ batch.traceCode }}</code>
-          <p class="label-foot">样例溯源标签 · 非品质认证标签</p>
+          <p class="label-foot">{{ batch.sampleBatch ? '样例溯源标签' : '溯源信息标签' }} · 非品质认证标签</p>
         </article>
       </div>
 

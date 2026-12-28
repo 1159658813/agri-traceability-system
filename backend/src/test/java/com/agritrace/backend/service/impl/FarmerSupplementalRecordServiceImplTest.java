@@ -49,7 +49,7 @@ class FarmerSupplementalRecordServiceImplTest {
     }
 
     @Test
-    void nonDemoPassResultIsRejected() {
+    void passWithoutInstitutionAndReportIsRejected() {
         when(batchMapper.lockBatch(ownerId, batchId)).thenReturn(batch("DRAFT"));
         FarmerRecordProblem error = assertThrows(FarmerRecordProblem.class,
                 () -> service.createQuality(ownerId, batchId, new QualityInspectionForm(
@@ -59,11 +59,11 @@ class FarmerSupplementalRecordServiceImplTest {
     }
 
     @Test
-    void explicitlyMarkedDemoResultMayBeSaved() {
+    void formalPassWithInstitutionAndReportMayBeSaved() {
         when(batchMapper.lockBatch(ownerId, batchId)).thenReturn(batch("DRAFT"));
         when(mapper.createQuality(eq(batchId), any())).thenReturn(1);
         service.createQuality(ownerId, batchId, new QualityInspectionForm(
-                LocalDateTime.now().minusDays(1), "【演示】实验项", null, null, "PASS", "【演示】模拟结果，不作为认证"));
+                LocalDateTime.now().minusDays(1), "检测项目", "检测机构", "REPORT-01", "PASS", null));
         verify(mapper).createQuality(eq(batchId), any());
     }
 

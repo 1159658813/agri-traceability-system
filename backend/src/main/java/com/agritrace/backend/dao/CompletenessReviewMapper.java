@@ -8,6 +8,11 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
+import org.apache.ibatis.annotations.ResultMap;
+import org.apache.ibatis.annotations.Arg;
+import org.apache.ibatis.annotations.ConstructorArgs;
+import com.agritrace.backend.vo.admin.QualityReviewRecord;
+import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.Select;
 
@@ -18,14 +23,14 @@ public interface CompletenessReviewMapper {
             FROM completeness_rule WHERE enabled = 1 ORDER BY rule_key
             """)
     @Results({
-        @Result(column = "rule_key", property = "ruleKey"),
-        @Result(column = "rule_name", property = "ruleName"),
-        @Result(column = "weight", property = "weight"),
-        @Result(column = "required_flag", property = "required")
+            @Result(column = "rule_key", property = "ruleKey"),
+            @Result(column = "rule_name", property = "ruleName"),
+            @Result(column = "weight", property = "weight"),
+            @Result(column = "required_flag", property = "required")
     })
     List<CompletenessRuleConfig> enabledRules();
 
-    @Select("""
+    String FACTS_SQL = """
             SELECT t.status AS batch_status,
               (SELECT COUNT(*) FROM planting_base b
                WHERE b.id = t.base_id AND b.owner_id = t.owner_id AND b.status = 1
@@ -52,20 +57,50 @@ public interface CompletenessReviewMapper {
                  AND q.conclusion = 'PASS' AND q.inspected_at IS NOT NULL
                  AND TRIM(q.inspection_item) <> '') AS passed_quality_count
             FROM trace_batch t WHERE t.id = #{batchId}
-            """)
-    @Results({
-        @Result(column = "batch_status", property = "batchStatus"),
-        @Result(column = "base_count", property = "baseCount"),
-        @Result(column = "product_count", property = "productCount"),
-        @Result(column = "farm_count", property = "farmCount"),
-        @Result(column = "harvest_count", property = "harvestCount"),
-        @Result(column = "quality_count", property = "qualityCount"),
-        @Result(column = "circulation_count", property = "circulationCount"),
-        @Result(column = "pending_quality_count", property = "pendingQualityCount"),
-        @Result(column = "failed_quality_count", property = "failedQualityCount"),
-        @Result(column = "passed_quality_count", property = "passedQualityCount")
+            """;
+
+    @Select(FACTS_SQL)
+    @Results(id = "sharedCompletenessFacts", value = {
+            @Result(column = "batch_status", property = "batchStatus"),
+            @Result(column = "base_count", property = "baseCount"),
+            @Result(column = "product_count", property = "productCount"),
+            @Result(column = "farm_count", property = "farmCount"),
+            @Result(column = "harvest_count", property = "harvestCount"),
+            @Result(column = "quality_count", property = "qualityCount"),
+            @Result(column = "circulation_count", property = "circulationCount"),
+            @Result(column = "pending_quality_count", property = "pendingQualityCount"),
+            @Result(column = "failed_quality_count", property = "failedQualityCount"),
+            @Result(column = "passed_quality_count", property = "passedQualityCount")
     })
     CompletenessFacts factsForAdmin(@Param("batchId") Long batchId);
+
+    @Select(FACTS_SQL + " AND t.owner_id = #{farmerId}")
+    @ResultMap("sharedCompletenessFacts")
+    CompletenessFacts factsForFarmer(@Param("farmerId") Long farmerId, @Param("batchId") Long batchId);
+
+    @Select("""
+            SELECT id, inspected_at, inspection_item, inspection_org, report_no, conclusion, remark
+            FROM quality_inspection WHERE batch_id = #{batchId} ORDER BY id
+            """)
+    @ConstructorArgs({
+            @Arg(column = "id", javaType = Long.class),
+            @Arg(column = "inspected_at", javaType = LocalDateTime.class),
+            @Arg(column = "inspection_item", javaType = String.class),
+            @Arg(column = "inspection_org", javaType = String.class),
+            @Arg(column = "report_no", javaType = String.class),
+            @Arg(column = "conclusion", javaType = String.class),
+            @Arg(column = "remark", javaType = String.class)
+    })
+    List<QualityReviewRecord> qualityRecords(@Param("batchId") Long batchId);
+
+    @Select("""
+            SELECT a.file_url FROM trace_attachment a
+            JOIN trace_batch t ON t.id = a.batch_id AND t.owner_id = a.uploaded_by
+            WHERE a.batch_id = #{batchId} AND a.related_type = 'QUALITY'
+              AND a.related_id = #{recordId} AND a.file_type = 'image/jpeg'
+              AND LEFT(a.file_url, 13) = 'TRACE_PHOTOS/'
+            """)
+    List<String> qualityPhotoKeys(@Param("batchId") Long batchId, @Param("recordId") Long recordId);
 
     @Insert("""
             INSERT INTO completeness_result (batch_id, rule_version, score, missing_items, evaluated_at)

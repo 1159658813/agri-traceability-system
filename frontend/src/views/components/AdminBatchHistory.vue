@@ -13,7 +13,7 @@
         <ol v-else class="history-list">
           <li v-for="audit in history.audits" :key="audit.id">
             <div class="history-heading">
-              <strong>{{ audit.decision === 'APPROVE' ? '演示发布' : audit.decision === 'REJECT' ? '驳回' : audit.decision }}</strong>
+              <strong>{{ audit.decision === 'APPROVE' ? '审核发布' : audit.decision === 'REJECT' ? '驳回' : audit.decision }}</strong>
               <time>{{ formatTime(audit.reviewedAt) }}</time>
             </div>
             <p class="history-muted">审核人：{{ audit.reviewerName || '已登记管理员' }}</p>

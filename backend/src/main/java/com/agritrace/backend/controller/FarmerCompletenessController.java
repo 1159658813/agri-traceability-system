@@ -5,7 +5,7 @@ import com.agritrace.backend.config.AuthSession;
 import com.agritrace.backend.service.BatchCompletenessService;
 import com.agritrace.backend.service.FarmerRecordProblem;
 import com.agritrace.backend.vo.auth.LoginUser;
-import com.agritrace.backend.vo.farmer.BatchCompletenessReport;
+import com.agritrace.backend.vo.admin.CompletenessReviewReport;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +25,7 @@ public class FarmerCompletenessController {
     }
 
     @GetMapping
-    public ResponseEntity<AuthResult<BatchCompletenessReport>> report(HttpServletRequest request,
+    public ResponseEntity<AuthResult<CompletenessReviewReport>> report(HttpServletRequest request,
                                                                        @PathVariable Long batchId) {
         LoginUser user = AuthSession.getUser(request.getSession(false));
         if (user == null || !"FARMER".equals(user.roleCode())) {

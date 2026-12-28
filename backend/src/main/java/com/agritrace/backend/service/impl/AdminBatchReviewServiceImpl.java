@@ -39,7 +39,7 @@ public class AdminBatchReviewServiceImpl implements AdminBatchReviewService {
 
     @Override
     @Transactional
-    public void review(Long id, Long reviewerId, String decision, String comment) {
+    public void review(Long id, Long reviewerId, String decision, String comment, Boolean materialsChecked) {
         if (id == null || id < 1 || reviewerId == null) {
             throw new BatchReviewProblem(400, "批次编号不正确");
         }
@@ -60,15 +60,15 @@ public class AdminBatchReviewServiceImpl implements AdminBatchReviewService {
         CompletenessReviewReport report = completeness.forAdmin(id);
         int updated;
         if ("APPROVE".equals(decision)) {
-            if (mapper.canPublishDemo(id) != 1) {
-                throw new BatchReviewProblem(409,
-                        "当前仅允许发布明确标记的演示批次，真实批次需等待过程记录与质检审核完善");
+            if (!Boolean.TRUE.equals(materialsChecked)) {
+                throw new BatchReviewProblem(400, "请先核对质检报告及关联凭证并确认");
             }
-            if (!report.readyForDemoReview()) {
-                throw new BatchReviewProblem(409, "演示批次资料不完整或质检状态不符合发布条件，请查看评分详情");
+            if (mapper.canPublish(id) != 1 || !report.publicationReady()) {
+                throw new BatchReviewProblem(409, "批次关联档案、完整性或质检凭证不满足发布要求，请查看评分详情");
             }
+            boolean sample = mapper.isSample(id) > 0;
             updated = mapper.publish(id);
-            note = "【演示测试】非真实农产品合格认证。" + note;
+            note = (sample ? "【样例批次】" : "") + "已确认核对质检材料。" + note;
         } else {
             updated = mapper.reject(id);
         }

@@ -8,6 +8,11 @@ import com.agritrace.backend.vo.farmer.CompletenessFacts;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
+import com.agritrace.backend.vo.admin.QualityEvidence;
+import com.agritrace.backend.vo.admin.QualityReviewRecord;
+import java.io.IOException;
+import javax.imageio.ImageIO;
+import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -26,21 +31,67 @@ public class CompletenessReviewService {
     private static final BigDecimal TOTAL = new BigDecimal("100.00");
     private final CompletenessReviewMapper mapper;
     private final ObjectMapper jsonMapper;
+    private final TracePhotoStorage photoStorage;
 
-    public CompletenessReviewService(CompletenessReviewMapper mapper, ObjectMapper jsonMapper) {
+    public CompletenessReviewService(CompletenessReviewMapper mapper, ObjectMapper jsonMapper, TracePhotoStorage photoStorage) {
         this.mapper = mapper;
         this.jsonMapper = jsonMapper;
+        this.photoStorage = photoStorage;
     }
 
+    @Transactional(readOnly = true)
     public CompletenessReviewReport forAdmin(Long batchId) {
         if (batchId == null || batchId < 1) throw new BatchReviewProblem(400, "批次编号不正确");
         CompletenessFacts facts = mapper.factsForAdmin(batchId);
         if (facts == null) throw new BatchReviewProblem(404, "批次不存在");
-        return evaluate(batchId, facts, mapper.enabledRules());
+        return withEvidence(evaluate(batchId, facts, mapper.enabledRules()));
+    }
+
+    @Transactional(readOnly = true)
+    public CompletenessReviewReport forFarmer(Long farmerId, Long batchId) {
+        if (farmerId == null || farmerId < 1 || batchId == null || batchId < 1) {
+            throw new BatchReviewProblem(400, "账号或批次编号不正确");
+        }
+        CompletenessFacts facts = mapper.factsForFarmer(farmerId, batchId);
+        if (facts == null) throw new BatchReviewProblem(404, "批次不存在或无权访问");
+        return withEvidence(evaluate(batchId, facts, mapper.enabledRules()));
+    }
+
+    private CompletenessReviewReport withEvidence(CompletenessReviewReport report) {
+        List<QualityEvidence> evidence = new ArrayList<>();
+        List<String> warnings = new ArrayList<>(report.warnings());
+        for (QualityReviewRecord record : mapper.qualityRecords(report.batchId())) {
+            int count = (int) mapper.qualityPhotoKeys(report.batchId(), record.id()).stream()
+                    .distinct().filter(this::readablePhoto).count();
+            boolean ready = "PASS".equals(record.conclusion()) && record.inspectedAt() != null
+                    && present(record.inspectionItem()) && present(record.inspectionOrg())
+                    && present(record.reportNo()) && count > 0;
+            evidence.add(new QualityEvidence(record, count, ready));
+            if (!ready) warnings.add("质检记录 #" + record.id() + " 未满足发布要求（通过结论、检测时间及项目、机构、报告编号和可读凭证照片）");
+        }
+        boolean ready = report.dataReady() && !evidence.isEmpty() && evidence.stream().allMatch(QualityEvidence::ready);
+        return new CompletenessReviewReport(report.batchId(), report.batchStatus(), report.ruleVersion(),
+                report.score(), report.maxScore(), report.rules(), report.missingItems(),
+                List.copyOf(warnings), report.dataReady(), ready, List.copyOf(evidence));
+    }
+
+    private boolean present(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private boolean readablePhoto(String key) {
+        try {
+            var image = ImageIO.read(photoStorage.find(key).toFile());
+            if (image == null) return false;
+            image.flush();
+            return true;
+        } catch (TracePhotoProblem | IOException | SecurityException e) {
+            return false;
+        }
     }
 
     public CompletenessReviewReport evaluate(Long batchId, CompletenessFacts facts,
-                                              List<CompletenessRuleConfig> configuredRules) {
+                                             List<CompletenessRuleConfig> configuredRules) {
         if (batchId == null || batchId < 1 || facts == null) {
             throw new IllegalArgumentException("batchId and facts are required");
         }
@@ -70,11 +121,11 @@ public class CompletenessReviewService {
         if (facts.getPassedQualityCount() == 0) warnings.add("没有有效的 PASS 质检记录，禁止发布");
         warnings.add("评分只反映资料完整性，不代表报告真实或产品质量合格");
 
-        boolean ready = score.compareTo(TOTAL) == 0 && facts.getFailedQualityCount() == 0
+        boolean ready = missing.isEmpty() && score.compareTo(TOTAL) == 0 && facts.getFailedQualityCount() == 0
                 && facts.getPendingQualityCount() == 0 && facts.getPassedQualityCount() > 0;
         return new CompletenessReviewReport(batchId, facts.getBatchStatus(), version(rules),
                 score.setScale(2), TOTAL, List.copyOf(details), List.copyOf(missing),
-                List.copyOf(warnings), ready);
+                List.copyOf(warnings), ready, false, List.of());
     }
 
     public void saveSnapshot(CompletenessReviewReport report) {

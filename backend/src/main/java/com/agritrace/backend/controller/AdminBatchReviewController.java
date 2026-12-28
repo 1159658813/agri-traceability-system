@@ -47,7 +47,7 @@ public class AdminBatchReviewController {
                                                    HttpServletRequest request) {
         LoginUser admin = checkAdmin(request);
         if (body == null) throw new BatchReviewProblem(400, "请选择审核结果");
-        reviewService.review(id, admin.id(), body.decision(), body.comment());
+        reviewService.review(id, admin.id(), body.decision(), body.comment(), body.materialsChecked());
         return ok(null);
     }
 

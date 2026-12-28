@@ -32,7 +32,7 @@
           </div>
           <button type="button" @click="load" :disabled="loading">刷新记录</button>
         </div>
-        <p class="demo-tip">已提交批次只读；已发布批次仅允许追加发布后物流。样例资料应保留原有标记。</p>
+        <p class="demo-tip">已提交批次只读；已发布批次仅允许追加发布后物流。</p>
         <p v-if="error" class="alert" role="alert">{{ error }}</p>
         <p v-if="notice" class="saved-notice" role="status">{{ notice }}</p>
         <p v-if="loading" class="empty">正在读取生产记录...</p>
@@ -53,7 +53,8 @@
 
           <TracePhotoPanel id="record-photos" :key="'photos-' + batchId" mode="farmer" :identifier="batchId"
                            :editable="Boolean(editable)" :farm-records="farmRecords"
-                           :harvest-records="harvestRecords" :quality-records="qualityRecords" />
+                           :harvest-records="harvestRecords" :quality-records="qualityRecords"
+                           @changed="refreshCompleteness" />
 
           <section v-if="scanMode && editable" class="quick-records">
             <h2>新增记录</h2>
@@ -376,6 +377,9 @@ export default {
     },
     supplementalSaved(message) {
       this.notice = message;
+      this.refreshCompleteness();
+    },
+    refreshCompleteness() {
       if (this.$refs.completenessPanel) this.$refs.completenessPanel.load();
     },
     openFarm(item) {

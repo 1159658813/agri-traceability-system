@@ -21,7 +21,7 @@ public class BatchReviewRow {
     private int harvestCount;
     private int qualityCount;
     private int circulationCount;
-    private boolean demoEligible;
+    private boolean sampleBatch;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -57,6 +57,6 @@ public class BatchReviewRow {
     public void setQualityCount(int qualityCount) { this.qualityCount = qualityCount; }
     public int getCirculationCount() { return circulationCount; }
     public void setCirculationCount(int circulationCount) { this.circulationCount = circulationCount; }
-    public boolean isDemoEligible() { return demoEligible; }
-    public void setDemoEligible(boolean demoEligible) { this.demoEligible = demoEligible; }
+    public boolean isSampleBatch() { return sampleBatch; }
+    public void setSampleBatch(boolean sampleBatch) { this.sampleBatch = sampleBatch; }
 }

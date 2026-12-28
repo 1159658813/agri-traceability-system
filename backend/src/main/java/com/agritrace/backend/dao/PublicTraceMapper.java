@@ -15,15 +15,26 @@ import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface PublicTraceMapper {
+    String SAMPLE_MARKERS = """
+            t.batch_no LIKE 'DEMO-%'
+            OR p.product_name LIKE '【演示】%'
+            OR b.base_name LIKE '【演示】%'
+            OR COALESCE(t.remark, '') LIKE '%【演示】%'
+            OR EXISTS (SELECT 1 FROM quality_inspection q WHERE q.batch_id = t.id
+                AND (COALESCE(q.remark, '') LIKE '%【演示】%'
+                     OR q.inspection_item LIKE '%【演示】%'))
+            OR EXISTS (SELECT 1 FROM batch_audit ba WHERE ba.batch_id = t.id
+                AND ba.decision = 'APPROVE'
+                AND (ba.comment LIKE '【演示测试】%' OR ba.comment LIKE '【演示】%' OR ba.comment LIKE '【样例批次】%'))
+            """;
+
     @Select("""
             SELECT t.id, t.batch_no, t.trace_code, p.product_name, p.variety,
                    pc.category_name, b.base_name, b.province, b.city, b.district,
                    t.planting_date, t.planned_harvest_date, t.estimated_quantity_kg,
                    t.published_at,
-                   CASE WHEN t.batch_no LIKE 'DEMO-%'
-                              OR p.product_name LIKE '【演示】%'
-                              OR b.base_name LIKE '【演示】%'
-                              OR COALESCE(t.remark, '') LIKE '【演示】%'
+                   CASE WHEN (""" + SAMPLE_MARKERS + """
+                   )
                         THEN 1 ELSE 0 END AS demo
             FROM trace_batch t
             JOIN agri_product p ON p.id = t.product_id

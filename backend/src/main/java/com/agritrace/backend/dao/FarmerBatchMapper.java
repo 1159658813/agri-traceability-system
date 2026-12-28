@@ -59,7 +59,9 @@ public interface FarmerBatchMapper {
             SELECT t.id, t.batch_no, t.trace_code, t.product_id, p.product_name,
                    t.base_id, b.base_name, t.planting_date, t.planned_harvest_date,
                    t.estimated_quantity_kg, t.status, t.remark, t.published_at,
-                   t.created_at, t.updated_at
+                   t.created_at, t.updated_at,
+                   CASE WHEN (""" + PublicTraceMapper.SAMPLE_MARKERS + """
+                   ) THEN 1 ELSE 0 END AS sample_batch
             FROM trace_batch t
             JOIN agri_product p ON p.id = t.product_id AND p.owner_id = #{farmerId}
             JOIN planting_base b ON b.id = t.base_id AND b.owner_id = #{farmerId}
@@ -83,7 +85,8 @@ public interface FarmerBatchMapper {
             @Result(column = "remark", property = "remark"),
             @Result(column = "published_at", property = "publishedAt"),
             @Result(column = "created_at", property = "createdAt"),
-            @Result(column = "updated_at", property = "updatedAt")
+            @Result(column = "updated_at", property = "updatedAt"),
+            @Result(column = "sample_batch", property = "sampleBatch")
     })
     List<FarmerBatchRow> list(@Param("farmerId") Long farmerId, @Param("status") String status,
                               @Param("size") int size, @Param("offset") long offset);
@@ -92,7 +95,9 @@ public interface FarmerBatchMapper {
             SELECT t.id, t.batch_no, t.trace_code, t.product_id, p.product_name,
                    t.base_id, b.base_name, t.planting_date, t.planned_harvest_date,
                    t.estimated_quantity_kg, t.status, t.remark, t.published_at,
-                   t.created_at, t.updated_at
+                   t.created_at, t.updated_at,
+                   CASE WHEN (""" + PublicTraceMapper.SAMPLE_MARKERS + """
+                   ) THEN 1 ELSE 0 END AS sample_batch
             FROM trace_batch t
             JOIN agri_product p ON p.id = t.product_id AND p.owner_id = #{farmerId}
             JOIN planting_base b ON b.id = t.base_id AND b.owner_id = #{farmerId}

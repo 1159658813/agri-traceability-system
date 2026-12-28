@@ -98,8 +98,8 @@ public class FarmerSupplementalRecordServiceImpl implements FarmerSupplementalRe
         String conclusion = form.conclusion() == null ? "PENDING" : form.conclusion().trim();
         if (!CONCLUSIONS.contains(conclusion)) throw new FarmerRecordProblem(400, "检测结论不正确");
         String remark = optional(form.remark(), 500, "检测备注");
-        if (!"PENDING".equals(conclusion) && (remark == null || !remark.contains("【演示】"))) {
-            throw new FarmerRecordProblem(400, "正式检测报告附件功能尚未开放，PASS/FAIL 仅允许标注【演示】的测试记录");
+        if (!"PENDING".equals(conclusion) && (org == null || reportNo == null)) {
+            throw new FarmerRecordProblem(400, "通过或不通过结论必须填写检测机构和报告编号");
         }
         return new QualityInspectionForm(form.inspectedAt(), item, org, reportNo, conclusion, remark);
     }

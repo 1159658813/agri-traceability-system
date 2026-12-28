@@ -66,7 +66,7 @@
             </select>
           </label>
           <label>产品名称
-            <input v-model.trim="form.productName" maxlength="100" required placeholder="例如：【演示】章丘草莓" />
+            <input v-model.trim="form.productName" maxlength="100" required placeholder="例如：章丘草莓" />
           </label>
           <label>品种
             <input v-model.trim="form.variety" maxlength="100" placeholder="选填，例如：红颜" />

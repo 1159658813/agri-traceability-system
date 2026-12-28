@@ -10,8 +10,7 @@
     </header>
 
     <div class="notice">
-      仅允许明确标记“【演示】”且通过资料完整性、质检状态校验的测试批次发布。
-      演示发布不代表报告真实或产品质量合格；正式批次仍需独立的材料核验流程。
+      发布前请核对质检记录、报告编号及关联凭证；系统完整性评分不替代材料审核。
     </div>
 
     <div class="toolbar">
@@ -32,7 +31,7 @@
       <article v-for="item in records" :key="item.id" class="batch-card">
         <div class="card-head">
           <div>
-            <span class="batch-no">{{ item.batchNo }}</span>
+            <span class="batch-no">{{ item.batchNo }}<strong v-if="item.sampleBatch"> · 样例批次</strong></span>
             <h2>{{ item.productName }}</h2>
             <p class="sub">{{ item.baseName }} · {{ item.displayName || item.username }}（{{ item.username }}）</p>
           </div>
@@ -66,9 +65,9 @@
                 <strong class="completeness-score">{{ report.score }}<small> / {{ report.maxScore }} 分</small></strong>
                 <p class="fine-print">依据数据库当前启用的六项完整性规则计算</p>
               </div>
-              <span class="review-eligibility" :class="{ eligible: report.readyForDemoReview }">
+              <span class="review-eligibility" :class="{ eligible: report.publicationReady }">
                 {{ item.status !== 'SUBMITTED' ? '历史批次 · 仅供查看' :
-                  (report.readyForDemoReview && item.demoEligible ? '满足当前演示审核条件' : '暂不满足演示发布条件') }}
+                  (report.publicationReady ? '资料与凭证齐备，待人工核对' : '资料或凭证不齐备') }}
               </span>
             </div>
             <div class="score-track" role="progressbar" :aria-valuenow="Number(report.score)"
@@ -90,6 +89,18 @@
             <div v-if="report.warnings && report.warnings.length" class="report-warning">
               <strong>资料与质检提示</strong>
               <ul><li v-for="(warning, index) in report.warnings" :key="index">{{ warning }}</li></ul>
+            </div>
+            <div class="quality-evidence">
+              <h3>质检材料核对</h3>
+              <p v-if="!report.qualityEvidence.length">暂无质检记录</p>
+              <article v-for="evidence in report.qualityEvidence" :key="evidence.record.id" class="quality-entry">
+                <strong>#{{ evidence.record.id }} · {{ evidence.record.inspectionItem }}</strong>
+                <p>{{ formatDate(evidence.record.inspectedAt) }} · {{ conclusionName(evidence.record.conclusion) }}</p>
+                <p>检测机构：{{ evidence.record.inspectionOrg || '未填写' }} · 报告编号：{{ evidence.record.reportNo || '未填写' }}</p>
+                <p v-if="evidence.record.remark">备注：{{ evidence.record.remark }}</p>
+                <p :class="evidence.ready ? 'rule-filled' : 'rule-missing'">可读取的关联凭证：{{ evidence.readablePhotos }} 张 · {{ evidence.ready ? '齐备' : '需补全' }}</p>
+              </article>
+              <button type="button" class="plain-button" @click="photoBatchId = item.id">查看关联凭证照片</button>
             </div>
             <p class="fine-print">规则版本：{{ report.ruleVersion }}。评分不是检测认证，也不替代管理员审核。</p>
           </template>
@@ -118,20 +129,20 @@
             <label :for="`batch-comment-${item.id}`">审核意见</label>
             <textarea :id="`batch-comment-${item.id}`" v-model="comment" maxlength="450"
                       rows="3" placeholder="驳回时必须说明原因"></textarea>
-            <label v-if="item.demoEligible" class="confirm-demo">
-              <input v-model="demoConfirmed" type="checkbox" />
-              我确认这是演示批次，仅用于系统开发测试，不代表真实质检认证
+            <label class="confirm-materials">
+              <input v-model="materialsChecked" type="checkbox" />
+              我已核对检测机构、报告编号、结论及关联凭证，并确认材料与本批次一致。
             </label>
-            <p v-else class="fine-print">非演示批次当前仅支持驳回，不能正式发布。</p>
-            <p v-if="item.demoEligible && (!report || !report.readyForDemoReview)" class="fine-print">
-              必须先获取并通过完整性与质检校验，才能进行演示发布；资料不符合要求时仍可驳回。
+            <p v-if="item.sampleBatch" class="fine-print">该批次含样例标记，发布后仍标为样例。</p>
+            <p v-if="reportBatchId !== item.id || !report || !report.publicationReady" class="fine-print">
+              请先完成资料与凭证校验；资料不符合要求时可驳回。
             </p>
             <div class="buttons">
-              <button v-if="item.demoEligible" type="button" class="approve"
-                      :disabled="saving || !demoConfirmed || reportLoading ||
-                                 reportBatchId !== item.id || !report || !report.readyForDemoReview"
+              <button type="button" class="approve"
+                      :disabled="saving || !materialsChecked || reportLoading ||
+                                 reportBatchId !== item.id || !report || !report.publicationReady"
                       @click="submit(item, 'APPROVE')">
-                演示发布
+                审核发布
               </button>
               <button type="button" class="reject" :disabled="saving"
                       @click="submit(item, 'REJECT')">驳回</button>
@@ -174,7 +185,7 @@ export default {
       saving: false,
       editingId: null,
       comment: '',
-      demoConfirmed: false,
+      materialsChecked: false,
       reportBatchId: null,
       photoBatchId: null,
       report: null,
@@ -189,6 +200,9 @@ export default {
   },
   mounted() { this.load(); },
   methods: {
+    conclusionName(value) {
+      return { PASS: '通过', FAIL: '不通过', PENDING: '待检测' }[value] || value;
+    },
     statusName(value) {
       return { SUBMITTED: '待审核', PUBLISHED: '已发布', REJECTED: '已驳回' }[value] || value;
     },
@@ -221,7 +235,7 @@ export default {
     begin(item) {
       this.editingId = item.id;
       this.comment = '';
-      this.demoConfirmed = false;
+      this.materialsChecked = false;
       this.error = '';
       this.openCompleteness(item);
     },
@@ -231,6 +245,7 @@ export default {
       return Math.max(0, Math.min(100, value / max * 100));
     },
     resetReport() {
+      this.materialsChecked = false;
       this.reportSerial += 1;
       this.reportBatchId = null;
       this.report = null;
@@ -245,6 +260,7 @@ export default {
       this.openCompleteness(item);
     },
     async openCompleteness(item) {
+      this.materialsChecked = false;
       const serial = ++this.reportSerial;
       this.reportBatchId = item.id;
       this.report = null;
@@ -267,17 +283,17 @@ export default {
         this.error = '驳回时必须填写审核意见';
         return;
       }
-      if (decision === 'APPROVE' && (!item.demoEligible || !this.demoConfirmed)) {
-        this.error = '请确认本次仅发布演示批次';
+      if (decision === 'APPROVE' && !this.materialsChecked) {
+        this.error = '请确认已核对质检材料';
         return;
       }
       if (decision === 'APPROVE' && (this.reportBatchId !== item.id ||
-          !this.report || !this.report.readyForDemoReview || this.reportLoading)) {
-        this.error = '当前完整性或质检状态不满足演示发布条件，请刷新评分';
+          !this.report || !this.report.publicationReady || this.reportLoading)) {
+        this.error = '当前资料或凭证不满足发布条件，请刷新评分';
         return;
       }
       const prompt = decision === 'APPROVE'
-          ? '确认将该演示批次发布到公众查询与统计中？此操作不能撤销。'
+          ? '确认发布该批次至公众查询与统计？发布后不可撤销。'
           : '确认驳回该批次并要求农户修改？';
       if (!window.confirm(prompt)) return;
       this.saving = true;
@@ -285,10 +301,10 @@ export default {
       try {
         const account = await currentUser();
         if (account.roleCode !== 'ADMIN') throw new Error('当前账号没有管理员权限');
-        await reviewBatch(item.id, decision, this.comment.trim(), account.csrfToken);
+        await reviewBatch(item.id, decision, this.comment.trim(), account.csrfToken, this.materialsChecked);
         this.editingId = null;
         this.comment = '';
-        this.demoConfirmed = false;
+        this.materialsChecked = false;
         await this.load();
       } catch (error) {
         this.error = error.message || '操作失败';
@@ -350,10 +366,14 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .report-alert { background: #fdf0ec; color: #a0463d; }
 .report-warning { background: #f7f1e5; color: #84602e; }
 .report-alert ul, .report-warning ul { margin: 6px 0 0; padding-left: 20px; }
+.quality-evidence { margin-top: 16px; }
+.quality-evidence h3 { font-size: 15px; }
+.quality-entry { background: white; border: 1px solid #e4ebe3; border-radius: 8px; padding: 12px; margin-bottom: 9px; overflow-wrap: anywhere; }
+.quality-entry p { margin: 5px 0; font-size: 13px; }
 .review-actions { border-top: 1px solid #e8ece5; margin-top: 18px; padding-top: 17px; }
-.review-actions label:not(.confirm-demo) { display: block; }
-.confirm-demo { display: flex; align-items: flex-start; gap: 8px; line-height: 1.7; margin-bottom: 14px; }
-.confirm-demo input { margin-top: 6px; }
+.review-actions label:not(.confirm-materials) { display: block; }
+.confirm-materials { display: flex; align-items: flex-start; gap: 8px; line-height: 1.7; margin-bottom: 14px; }
+.confirm-materials input { margin-top: 6px; }
 .approve { background: #244c3b; border: 1px solid #244c3b; color: white; }
 .reject { background: #fff; border: 1px solid #be867c; color: #975448; }
 .error { color: #a43e36; background: #fff0ed; padding: 12px; border-radius: 8px; }

@@ -4,7 +4,7 @@ import { recordSections, recordScrollTop, activeRecordSection } from '../src/uti
 
 test('非发布状态保留六个独立模块及指定顺序', () => {
   const names = ['批次照片与质检凭证', '农事记录', '采收记录',
-    '资料完整性预览', '质量检测记录', '流通事件时间线'];
+    '资料完整性评分', '质量检测记录', '流通事件时间线'];
   for (const status of ['DRAFT', 'SUBMITTED', 'REJECTED', null]) {
     const sections = recordSections(status);
     assert.deepEqual(sections.map(item => item.label), names);

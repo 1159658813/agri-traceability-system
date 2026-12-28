@@ -2,8 +2,8 @@
   <section class="completeness-panel">
     <div class="heading">
       <div>
-        <h2>资料完整性预览</h2>
-        <p>仅依据记录是否存在计算，不代表质量合格或具备发布资格。</p>
+        <h2>资料完整性评分</h2>
+        <p>采用系统当前完整性规则，具体材料仍由管理员核对。</p>
       </div>
       <button type="button" :disabled="loading" @click="load">{{ loading ? '读取中...' : '刷新评分' }}</button>
     </div>
@@ -19,8 +19,8 @@
         <div class="progress-fill" :style="{ width: `${report.score}%` }"></div>
       </div>
       <ul class="items">
-        <li v-for="item in report.items" :key="item.code">
-          <span>{{ item.label }}</span>
+        <li v-for="item in report.rules" :key="item.key">
+          <span>{{ item.name }}</span>
           <span :class="item.filled ? 'filled' : 'missing'">
             {{ item.filled ? '已登记' : '待完善' }} · {{ item.filled ? item.weight : 0 }}/{{ item.weight }} 分
           </span>
@@ -30,8 +30,9 @@
         <strong>待完善资料</strong>
         <p v-for="(item, index) in report.missingItems" :key="index">{{ item }}</p>
       </div>
-      <p class="quality-notice">{{ report.qualityNotice }}</p>
-      <p class="subtle disclaimer">{{ report.disclaimer }}</p>
+      <p class="quality-notice">{{ report.batchStatus === 'PUBLISHED' ? (report.publicationReady ? '已发布 · 当前资料与凭证齐备' : '已发布 · 当前资料未达到新发布校验条件') : (report.publicationReady ? '资料与质检凭证齐备，待管理员审核' : '资料或质检凭证尚未齐备') }}</p>
+      <p v-for="(warning, index) in report.warnings" :key="'warning-'+index" class="subtle disclaimer">{{ warning }}</p>
+      <p class="subtle disclaimer">规则版本：{{ report.ruleVersion }}</p>
     </template>
   </section>
 </template>
@@ -43,24 +44,27 @@ export default {
   name: 'FarmerCompletenessPanel',
   props: { batchId: { type: [String, Number], required: true } },
   data() {
-    return { report: null, loading: false, error: '' };
+    return { report: null, loading: false, error: '', requestId: 0 };
   },
   watch: { batchId() { this.load(); } },
   mounted() { this.load(); },
+  beforeDestroy() { this.requestId++; },
   methods: {
     statusText(status) {
       return { DRAFT: '草稿', SUBMITTED: '待审核', REJECTED: '已驳回', PUBLISHED: '已发布' }[status] || status;
     },
     async load() {
+      const current = ++this.requestId;
       this.loading = true;
       this.error = '';
       this.report = null;
       try {
-        this.report = await getBatchCompleteness(this.batchId);
+        const report = await getBatchCompleteness(this.batchId);
+        if (current === this.requestId) this.report = report;
       } catch (error) {
-        this.error = error.message || '评分读取失败';
+        if (current === this.requestId) this.error = error.message || '评分读取失败';
       } finally {
-        this.loading = false;
+        if (current === this.requestId) this.loading = false;
       }
     }
   }

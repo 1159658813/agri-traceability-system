@@ -154,6 +154,7 @@ export default {
         this.publicVisible = false;
         if (this.$refs.fileInput) this.$refs.fileInput.value = '';
         this.notice = '照片上传成功';
+        this.$emit('changed');
         await this.load();
       } catch (error) {
         if (this.active) this.formError = error.message || '照片上传失败';
@@ -171,6 +172,7 @@ export default {
         await deleteTracePhoto(this.endpoint, photo.id);
         if (!this.active) return;
         this.notice = '照片已删除';
+        this.$emit('changed');
         await this.load();
       } catch (error) {
         if (this.active) this.error = error.message || '删除照片失败';

@@ -7,5 +7,5 @@ public record CompletenessReviewReport(Long batchId, String batchStatus, String 
                                        BigDecimal score, BigDecimal maxScore,
                                        List<CompletenessReviewRule> rules,
                                        List<String> missingItems, List<String> warnings,
-                                       boolean readyForDemoReview) {
+                                       boolean dataReady, boolean publicationReady, List<QualityEvidence> qualityEvidence) {
 }

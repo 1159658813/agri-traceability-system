@@ -14,13 +14,13 @@ import static org.mockito.Mockito.*;
 
 class CompletenessReviewServiceTest {
     private final CompletenessReviewMapper mapper = mock(CompletenessReviewMapper.class);
-    private final CompletenessReviewService service = new CompletenessReviewService(mapper, new ObjectMapper());
+    private final CompletenessReviewService service = new CompletenessReviewService(mapper, new ObjectMapper(), null);
 
     @Test
-    void fullDemoWithPassIsDataReadyButNotCertified() {
+    void fullBatchWithPassIsDataReadyButNotCertified() {
         var report = service.evaluate(2L, fullFacts(), rules());
         assertEquals(0, report.score().compareTo(new BigDecimal("100.00")));
-        assertTrue(report.readyForDemoReview());
+        assertTrue(report.dataReady());
         assertTrue(report.warnings().stream().anyMatch(w -> w.contains("不代表")));
     }
 
@@ -29,19 +29,19 @@ class CompletenessReviewServiceTest {
         var f = fullFacts(); f.setFailedQualityCount(1);
         var report = service.evaluate(2L, f, rules());
         assertEquals(0, report.score().compareTo(new BigDecimal("100")));
-        assertFalse(report.readyForDemoReview());
+        assertFalse(report.dataReady());
     }
 
     @Test
     void pendingBlocksReleaseEvenWithHundredPoints() {
         var f = fullFacts(); f.setPendingQualityCount(1);
-        assertFalse(service.evaluate(2L, f, rules()).readyForDemoReview());
+        assertFalse(service.evaluate(2L, f, rules()).dataReady());
     }
 
     @Test
     void noPassBlocksReleaseEvenWithHundredPoints() {
         var f = fullFacts(); f.setPassedQualityCount(0);
-        assertFalse(service.evaluate(2L, f, rules()).readyForDemoReview());
+        assertFalse(service.evaluate(2L, f, rules()).dataReady());
     }
 
     @Test
@@ -50,7 +50,7 @@ class CompletenessReviewServiceTest {
         var report = service.evaluate(2L, f, rules());
         assertEquals(0, report.score().compareTo(new BigDecimal("80")));
         assertEquals(1, report.missingItems().size());
-        assertFalse(report.readyForDemoReview());
+        assertFalse(report.dataReady());
     }
 
     @Test
