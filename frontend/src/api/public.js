@@ -14,3 +14,5 @@ export const getCategories = () => request('/api/public/stats/categories');
 export const getRegions = () => request('/api/public/stats/regions');
 export const getNotices = (limit = 5) => request('/api/public/notices', { limit });
 export const getNotice = id => request(`/api/public/notices/${id}`);
+
+export const getNoticePage = (pageNum = 1, pageSize = 10) => request('/api/public/notices/page', { pageNum, pageSize });

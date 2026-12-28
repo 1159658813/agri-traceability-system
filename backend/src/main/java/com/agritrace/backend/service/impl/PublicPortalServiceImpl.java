@@ -4,6 +4,8 @@ import com.agritrace.backend.dao.PublicNoticeMapper;
 import com.agritrace.backend.dao.PublicStatisticsMapper;
 import com.agritrace.backend.dto.portal.PublicChartItem;
 import com.agritrace.backend.dto.portal.PublicNotice;
+import com.agritrace.backend.dto.portal.PublicNoticePage;
+import org.springframework.transaction.annotation.Transactional;
 import com.agritrace.backend.dto.portal.PublicOverview;
 import com.agritrace.backend.service.PublicPortalService;
 import org.springframework.stereotype.Service;
@@ -59,4 +61,14 @@ public class PublicPortalServiceImpl implements PublicPortalService {
 
     @Override
     public PublicNotice notice(long id) { return noticeMapper.selectVisibleById(id); }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicNoticePage noticePage(int page, int size) {
+        if (page < 1 || page > 100000 || size < 1 || size > 20)
+            throw new IllegalArgumentException("公告分页参数不正确");
+        long offset = ((long) page - 1) * size;
+        long total = noticeMapper.countVisible();
+        return new PublicNoticePage(total, offset >= total ? List.of() : noticeMapper.selectVisiblePage(size, offset));
+    }
 }

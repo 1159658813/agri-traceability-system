@@ -21,7 +21,7 @@
         <button class="primary" type="button" :disabled="loading || !canCreate" @click="openCreate">新增批次</button>
       </div>
 
-      <p class="notice">当前开发阶段仅使用模拟数据。创建和提交不代表已审核、已发布或质检合格。</p>
+      <p class="notice">请按实际生产情况登记批次，提交后由管理员审核发布。</p>
       <div class="status-filter" aria-label="批次状态筛选">
         <button v-for="option in statusOptions" :key="option.value" type="button"
                 :class="{ selected: selectedStatus === option.value }"

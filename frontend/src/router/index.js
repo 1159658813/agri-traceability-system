@@ -7,6 +7,7 @@ import { legacyAdminRoute } from '../utils/adminNavigation';
 const Search = () => import(/* webpackChunkName: "public-pages" */ '../views/public/Search.vue');
 const Notices = () => import(/* webpackChunkName: "public-pages" */ '../views/public/Notices.vue');
 const AppShell = () => import(/* webpackChunkName: "manage-pages" */ '../components/AppShell.vue');
+const AdminNotices = () => import(/* webpackChunkName: "manage-pages" */ '../views/AdminNotices.vue');
 const AdminArchives = () => import(/* webpackChunkName: "manage-pages" */ '../views/AdminArchives.vue');
 const Dashboard = () => import(/* webpackChunkName: "manage-pages" */ '../views/Dashboard.vue');
 const Bases = () => import(/* webpackChunkName: "manage-pages" */ '../views/Bases.vue');
@@ -102,6 +103,7 @@ const router = new VueRouter({
                 {path:'products',name:'AdminProductArchives',component:AdminArchives,props:{mode:'products'}},
                 {path:'batches',name:'AdminBatchArchives',component:AdminArchives,props:{mode:'batches'}},
                 {path:'records',name:'AdminProductionRecords',component:AdminArchives,props:{mode:'records'}},
+                {path:'notices',name:'AdminNotices',component:AdminNotices},
                 {path:'module/:section',redirect: to => legacyAdminRoute(to.params.section)},
                 {
                     path: 'farmer-applications',
