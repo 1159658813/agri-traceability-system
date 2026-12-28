@@ -10,7 +10,7 @@
           <input v-model.trim="traceCode" aria-label="溯源码" maxlength="80" placeholder="输入产品溯源码进行查询">
           <button type="submit">开始查询 <i class="el-icon-right"></i></button>
         </form>
-        <small>目前尚未开放真实批次查询功能，未公开的记录不会展示。</small>
+        <small>输入溯源码可查询已审核发布且当前有效的批次。</small>
       </div>
       <svg class="hero-art" viewBox="0 0 400 300" aria-hidden="true">
         <circle cx="255" cy="94" r="63" fill="#d6bf8b"/>
@@ -35,7 +35,7 @@
     </section>
 
     <section class="charts-section" aria-labelledby="chart-title">
-      <div class="section-heading"><div><span class="section-kicker">数据观察</span><h2 id="chart-title">公开溯源数据分布</h2><p>当前展示数据为开发测试所用的模拟记录</p></div></div>
+      <div class="section-heading"><div><span class="section-kicker">数据观察</span><h2 id="chart-title">公开溯源数据分布</h2><p>按已发布批次统计</p></div></div>
       <div class="chart-grid">
         <article class="chart-card"><div class="card-heading"><h3>近六个月公开批次</h3><span>按首次发布时间统计</span></div><div v-if="trendTotal===0" class="empty-chart">暂无公开批次趋势数据</div><div v-show="trendTotal>0" ref="trendChart" class="chart-body" aria-label="近六个月公开批次柱状图"></div></article>
         <article class="chart-card"><div class="card-heading"><h3>农产品分类分布</h3><span>已公开批次所属分类</span></div><div v-if="categories.length===0" class="empty-chart">暂无已公开的产品分类数据</div><div v-show="categories.length>0" ref="categoryChart" class="chart-body" aria-label="公开批次分类柱状图"></div></article>
@@ -47,7 +47,7 @@
         <div v-if="notices.length===0" class="notice-empty">{{noticeError ? '公告暂时无法读取' : '暂无已发布公告'}}</div>
         <router-link v-for="item in notices" :key="item.id" class="notice-item" :to="'/notices/'+item.id"><span class="notice-dot"></span><span class="notice-text"><b>{{item.title}}</b><small>{{formatDate(item.publishedAt)}}</small></span><i class="el-icon-arrow-right"></i></router-link>
       </article>
-      <article class="guide-card"><span class="section-kicker">使用指引</span><h3>如何查询农产品来源？</h3><p>消费者无需创建账号。待批次查询功能上线后，可通过产品包装上的溯源码或二维码查看已审核发布的信息。</p><router-link to="/search">了解溯源查询 <i class="el-icon-right"></i></router-link><div class="guide-stamp"><i class="el-icon-map-location"></i></div></article>
+      <article class="guide-card"><span class="section-kicker">使用指引</span><h3>如何查询农产品来源？</h3><p>消费者无需创建账号。可通过产品包装上的溯源码或二维码查看已审核发布的信息。</p><router-link to="/search">了解溯源查询 <i class="el-icon-right"></i></router-link><div class="guide-stamp"><i class="el-icon-map-location"></i></div></article>
     </section>
   </div>
 </template>

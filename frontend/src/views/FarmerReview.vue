@@ -4,12 +4,12 @@
       <div>
         <p class="eyebrow">农户入驻 · 账号审核</p>
         <h1>入驻申请审核</h1>
-        <p class="description">查看申请状态并测试审核流程。管理员可查看演示申请及新提交的申请。</p>
+        <p class="description">查看入驻申请、核验资质材料并记录审核决定。</p>
       </div>
       <button class="refresh-button" type="button" @click="load">刷新列表</button>
     </header>
 
-    <div class="notice-bar">演示记录没有真实证明材料；新提交的文件需人工核验，系统不会自动判断证明材料真伪。</div>
+    <div class="notice-bar">资质材料须由管理员人工核验。</div>
 
     <div class="toolbar">
       <label for="review-status">申请状态</label>
@@ -43,7 +43,7 @@
           <div><dt>联系电话</dt><dd>{{ item.contactPhone }}</dd></div>
           <div><dt>种植地区</dt><dd>{{ item.farmingLocation }}</dd></div>
           <div><dt>提交时间</dt><dd>{{ formatDate(item.submittedAt) }}</dd></div>
-          <div><dt>资质材料</dt><dd><span v-if="item.demoProof">演示占位记录（无真实文件）</span>
+          <div><dt>资质材料</dt><dd><span v-if="item.demoProof">样例申请（无证明文件）</span>
             <a v-else :href="`/api/admin/farmer-applications/${item.id}/proof`" class="proof-link">下载资料（管理员）</a></dd></div>
         </dl>
         <p v-if="item.applicationNote" class="application-note">申请说明：{{ item.applicationNote }}</p>

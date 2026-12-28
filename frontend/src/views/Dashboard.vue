@@ -114,7 +114,7 @@
       </div>
     </section>
     <footer class="dashboard-footer">
-      <span>统计含历史及演示数据，不代表产品质量认证。</span>
+      <span>统计范围包含历史档案及样例记录。</span>
       <router-link to="/search">查看公众溯源 <i class="el-icon-right"></i></router-link>
     </footer>
   </div>

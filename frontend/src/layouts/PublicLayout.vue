@@ -11,7 +11,6 @@
         <router-link to="/notices">平台公告</router-link>
         <router-link to="/farmer-apply">农户入驻</router-link>
         <router-link to="/login" class="login-link">后台登录</router-link>
-        <router-link v-if="isDev" to="/manage" class="dev-link">管理端预览</router-link>
       </nav>
       <button class="nav-toggle" type="button" :aria-expanded="String(menuOpen)" aria-label="展开导航" @click="menuOpen = !menuOpen"><i class="el-icon-s-unfold"></i></button>
     </header>
@@ -22,7 +21,7 @@
 <script>
 export default {
   name: 'PublicLayout',
-  data() { return { menuOpen: false, isDev: process.env.NODE_ENV !== 'production' }; },
+  data() { return { menuOpen: false }; },
   watch: { '$route.fullPath'() { this.menuOpen = false; } }
 };
 </script>

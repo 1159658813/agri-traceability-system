@@ -8,7 +8,7 @@
         <el-input v-model.trim="code" maxlength="80" placeholder="请输入溯源码" clearable />
         <el-button type="primary" native-type="submit" :loading="loading">查询</el-button>
       </form>
-      <p class="search-note">溯源资料为平台登记信息，不代表独立质量认证；系统含演示测试数据。</p>
+      <p class="search-note">溯源资料为平台登记信息，不代表独立质量认证。</p>
       <div v-if="farmerScanCode" class="farmer-entry">
         <router-link :to="{ path: '/farmer/scan', query: { code: farmerScanCode } }">
           <i class="el-icon-document-add" aria-hidden="true"></i> 农户扫码录入
@@ -20,7 +20,7 @@
     <div v-if="errorMessage" class="status-message" role="alert">{{ errorMessage }}</div>
 
     <div v-if="result" class="result" aria-live="polite">
-      <div v-if="result.demo" class="demo-notice">【演示数据】本批次为开发测试记录，不代表真实生产、检测或认证结果。</div>
+      <div v-if="result.demo" class="demo-notice">样例批次：本记录不代表实际生产、检测或认证结果。</div>
       <div class="result-heading">
         <div>
           <span class="eyebrow">已发布的批次资料</span>

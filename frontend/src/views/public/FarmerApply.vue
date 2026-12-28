@@ -4,7 +4,7 @@
       <p class="eyebrow">田野档案 · 农户入驻</p>
       <h1>申请入驻</h1>
       <p class="subtitle">提交经营信息与证明材料，管理员审核通过后才能启用农户账号。</p>
-      <p class="notice">当前为本地开发测试环境。请使用测试账号和自建示例资料，不要上传身份证、真实营业执照等个人敏感材料。</p>
+      <p class="notice">请仅提交必要的经营证明材料，遮盖无关的个人敏感信息。</p>
       <form v-if="!submitted" @submit.prevent="submit">
         <div class="two-col">
           <label>登录账号 <input v-model.trim="form.username" required minlength="4" maxlength="50" pattern="[a-zA-Z][a-zA-Z0-9_]{3,49}" autocomplete="username" placeholder="英文开头，4～50位" /></label>
@@ -16,7 +16,7 @@
           <label>联系人 <input v-model.trim="form.contactName" required maxlength="80" /></label>
           <label>联系电话 <input v-model.trim="form.contactPhone" required maxlength="30" placeholder="用于审核联系" /></label>
         </div>
-        <label>生产经营地区 <input v-model.trim="form.farmingLocation" required maxlength="255" placeholder="例如：四川省德阳市某种植基地（演示）" /></label>
+        <label>生产经营地区 <input v-model.trim="form.farmingLocation" required maxlength="255" placeholder="例如：四川省德阳市某种植基地" /></label>
         <label>资质材料类型
           <select v-model="form.proofType">
             <option value="LAND_CONTRACT">土地经营相关材料</option>

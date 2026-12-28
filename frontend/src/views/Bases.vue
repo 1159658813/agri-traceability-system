@@ -4,7 +4,7 @@
     <div class="page-intro"><div><h1>种植基地</h1><p>建立产地基础档案，为农产品批次关联提供准确的地理来源。</p></div><div class="intro-accent"><i class="el-icon-location-outline"></i><span>基地档案</span></div></div>
     <div class="list-panel">
       <div class="list-head"><div><div class="panel-eyebrow">基地记录</div><h2>基地档案列表 <span>{{ error ? '—' : total }} 条记录</span></h2></div><div class="list-actions"><el-input v-model.trim="keyword" size="small" clearable placeholder="筛选当前页基地名称 / 地区" prefix-icon="el-icon-search" class="search-input"/><el-button size="small" icon="el-icon-refresh" :loading="loading" @click="load">刷新</el-button></div></div>
-      <div class="hint-bar"><i class="el-icon-info"></i><span>当前已接入分页查询；搜索仅筛选本页已加载的数据，新增和编辑接口将在后续阶段开放。</span></div>
+      <div class="hint-bar"><i class="el-icon-info"></i><span>搜索仅筛选当前页记录；基地档案由所属农户维护。</span></div>
       <div class="table-wrap">
         <el-table :data="visibleRecords" v-loading="loading" :header-cell-style="{background:'#f7f9f5',color:'#758a78',fontWeight:'600',fontSize:'14px',height:'49px'}" style="width:100%" :row-style="{height:'60px'}" empty-text="本页没有匹配的基地数据">
           <el-table-column label="基地名称" min-width="195"><template slot-scope="scope"><div class="name-col"><span class="name-mark">{{ (scope.row.baseName || '基').slice(0,1) }}</span><span><strong>{{ scope.row.baseName || '未命名基地' }}</strong><small>编号 {{ scope.row.id }}</small></span></div></template></el-table-column>
@@ -18,7 +18,6 @@
       <div v-if="error" class="api-error"><i class="el-icon-warning-outline"></i> {{ error }} <el-button type="text" @click="load">重试</el-button></div>
       <div class="table-bottom"><span>基地信息来自系统数据库</span><el-pagination background layout="prev, pager, next" :current-page="pageNum" :page-size="pageSize" :total="total" :disabled="loading" @current-change="changePage"/></div>
     </div>
-    <div class="below-note"><i class="el-icon-lock"></i> 当前为本地开发预览。正式上线前必须先完成登录认证、角色权限及接口访问控制。</div>
     <el-drawer :visible.sync="detailOpen" direction="rtl" :size="drawerWidth" :with-header="false" custom-class="base-drawer" append-to-body><div v-if="selected" class="detail"><div class="detail-head"><div class="panel-eyebrow">产地档案</div><button @click="detailOpen=false" aria-label="关闭"><i class="el-icon-close"></i></button></div><div class="detail-title"><span class="detail-emblem"><i class="el-icon-map-location"></i></span><h2>{{ selected.baseName }}</h2><p>基地编号 · {{ selected.id }}</p></div><div class="detail-group"><div class="detail-label">地理信息</div><dl><dt>省份</dt><dd>{{ selected.province || '未填写' }}</dd><dt>城市</dt><dd>{{ selected.city || '未填写' }}</dd><dt>区县</dt><dd>{{ selected.district || '未填写' }}</dd><dt>详细地址</dt><dd>{{ selected.address || '未填写' }}</dd></dl></div><div class="detail-group"><div class="detail-label">种植与管理</div><dl><dt>种植面积</dt><dd>{{ area(selected.areaMu) }}</dd><dt>基地状态</dt><dd>{{ selected.status===1?'正常':'停用' }}</dd><dt>创建时间</dt><dd>{{ dateText(selected.createdAt) }}</dd><dt>最后更新</dt><dd>{{ dateText(selected.updatedAt) }}</dd></dl></div><div class="detail-group"><div class="detail-label">基地介绍</div><p class="detail-description">{{ selected.description || '暂无基地介绍' }}</p></div><div class="detail-foot">记录来自数据库，当前界面不修改原始资料。</div></div></el-drawer>
   </div>
 </template>
@@ -43,7 +42,7 @@ export default {
         const page = body && body.data;
         if (!page || !Array.isArray(page.records)) throw new Error('后端返回结构与当前页面不一致');
         this.records = page.records; this.total = Number(page.total) || 0;
-      } catch(e) { this.records = []; this.total = 0; this.error = '获取基地数据失败，请确认后端已启动并支持分页接口。'; }
+      } catch(e) { this.records = []; this.total = 0; this.error = '基地档案暂时无法读取，请稍后重试。'; }
       finally { this.loading = false; }
     },
     changePage(page) { this.pageNum = page; this.keyword = ''; this.load(); },

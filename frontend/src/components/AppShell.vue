@@ -10,21 +10,18 @@
       </div>
       <div class="sidebar-separator"></div>
       <div class="nav-scroll">
-        <div class="nav-title">工作空间</div>
-        <button class="nav-link" :class="{ active: $route.name === 'dashboard' }" @click="go('/manage')"><i class="el-icon-menu"></i> <span>概览工作台</span><b v-if="$route.name === 'dashboard'" class="nav-current"></b></button>
-        <button class="nav-link" :class="{ active: $route.name === 'bases' }" @click="go('/manage/bases')"><i class="el-icon-map-location"></i> <span>种植基地</span><b v-if="$route.name === 'bases'" class="nav-current"></b></button>
-        <div class="nav-title nav-margin">溯源业务</div>
-        <button v-for="item in modules" :key="item.key" class="nav-link"
-                :class="{ active: isModuleActive(item) }"
-                @click="go(item.path || '/manage/module/' + item.key)">
-          <i :class="item.icon"></i><span>{{ item.title }}</span>
-          <b v-if="isModuleActive(item)" class="nav-current"></b>
-          <b v-else-if="!item.path" class="nav-locked">·</b>
-        </button>
+        <div v-for="(group, index) in groups" :key="group.title">
+          <div class="nav-title" :class="{ 'nav-margin': index > 0 }">{{ group.title }}</div>
+          <button v-for="item in group.items" :key="item.name" class="nav-link"
+                  :class="{ active: $route.name === item.name }" @click="go(item.path)">
+            <i :class="item.icon"></i><span>{{ item.title }}</span>
+            <b v-if="$route.name === item.name" class="nav-current"></b>
+          </button>
+        </div>
       </div>
       <div class="sidebar-bottom">
-        <div class="sidebar-note"><div class="note-mark">V1</div><strong>溯源，从产地开始</strong><p>基础业务管理版 · 持续建设中</p></div>
-        <div class="sidebar-footer"><span class="footer-dot"></span> 本地开发环境 <span>2026</span></div>
+        <div class="sidebar-note"><strong>田野档案</strong><p>农产品产地溯源管理</p></div>
+        <div class="sidebar-footer"><span class="footer-dot"></span> 管理员工作台</div>
       </div>
     </aside>
 
@@ -36,38 +33,26 @@
           <div class="top-divider"></div>
           <div class="top-crumb">{{ currentTitle }}</div>
         </div>
-        <div class="top-right"><button class="back-to-site" @click="go('/')">返回公众首页</button><span class="environment"><span class="environment-dot"></span> <AccountGreeting />  本地开发</span><span class="top-avatar">农</span></div>
+        <div class="top-right"><button class="back-to-site" @click="go('/')">返回公众首页</button><span class="environment"><span class="environment-dot"></span> <AccountGreeting /></span><span class="top-avatar">农</span></div>
       </header>
       <main class="page-viewport"><router-view /></main>
-      <footer class="global-footer"><span>田野档案 · 农产品产地溯源信息管理系统</span><span>已接入数据来自本地后端</span></footer>
+      <footer class="global-footer"><span>田野档案 · 农产品产地溯源信息管理系统</span></footer>
     </div>
   </div>
 </template>
 <script>
 import AccountGreeting from './AccountGreeting.vue';
-const MODULES = [
-  { key: 'products', title: '农产品档案', icon: 'el-icon-collection' },
-  { key: 'batches', title: '溯源批次', icon: 'el-icon-tickets' },
-  { key: 'farm', title: '农事记录', icon: 'el-icon-notebook-2' },
-  { key: 'harvest', title: '采收管理', icon: 'el-icon-s-management' },
-  { key: 'quality', title: '质量检测', icon: 'el-icon-circle-check' },
-  { key: 'logistics', title: '物流监管', icon: 'el-icon-truck', path: '/manage/logistics' },
-  { key: 'completeness', title: '完整性评价', icon: 'el-icon-data-analysis' }
-];
+import { ADMIN_GROUPS, adminTitle } from '../utils/adminNavigation';
 export default {
   name: 'AppShell',
-  data() { return { menuOpen: false, modules: MODULES }; },
+  data() { return { menuOpen: false, groups: ADMIN_GROUPS }; },
   computed: {
     currentTitle() {
-      if (this.$route.name === 'dashboard') return '总览工作台';
-      if (this.$route.name === 'bases') return '种植基地';
-      const item = MODULES.find(x => this.isModuleActive(x));
-      return item ? item.title : '工作空间';
+      return adminTitle(this.$route.name);
     }
   },
   watch: { '$route.path'() { this.menuOpen = false; } },
   methods: {
-    isModuleActive(item) { return item.path ? this.$route.path === item.path : this.$route.params.section === item.key; },
     go(path) { if (this.$route.path !== path) this.$router.push(path); this.menuOpen = false; }
   },
   components: {

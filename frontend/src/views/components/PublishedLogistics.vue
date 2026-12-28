@@ -33,13 +33,13 @@
       <details class="internal-fields">
         <summary>内部信息（选填，不公开）</summary>
         <label>具体地点
-          <input v-model.trim="form.detailPlace" maxlength="150" :disabled="saving" placeholder="例如：演示中转仓" />
+          <input v-model.trim="form.detailPlace" maxlength="150" :disabled="saving" placeholder="例如：中转仓" />
         </label>
         <label>物流单号
           <input v-model.trim="form.logisticsNo" maxlength="100" :disabled="saving" placeholder="有真实单号时填写" />
         </label>
         <label>备注
-          <textarea v-model.trim="form.remark" rows="3" maxlength="500" :disabled="saving" placeholder="演示数据请标注【演示】"></textarea>
+          <textarea v-model.trim="form.remark" rows="3" maxlength="500" :disabled="saving" placeholder="填写物流相关补充说明；样例记录保留标识"></textarea>
         </label>
       </details>
       <p class="form-note">保存后不可编辑或删除。如有录入错误，应保留旧节点并追加正确记录。录入账号与时间由系统记录。</p>
