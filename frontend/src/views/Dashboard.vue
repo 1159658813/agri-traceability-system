@@ -1,106 +1,328 @@
 <template>
   <div class="dashboard">
-    <div class="eyebrow-row"><span>工作台概览</span></div>
-    <section class="hero">
-      <div class="hero-content"><span class="hero-sub">农产品产地溯源管理</span><h1>记录产地的每一步，<br><em>让溯源有据可循。</em></h1><p>从种植基地开始，逐步串联农事、采收、质检与流通信息。</p><div class="hero-bottom"><button @click="$router.push('/manage/bases')">进入种植基地 <i class="el-icon-right"></i></button></div></div>
-      <svg class="hero-landscape" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="416" cy="110" r="57" fill="#d8bd83" opacity=".92"/><path d="M0 310Q160 210 310 276T630 225V360H0" fill="#38674e"/><path d="M0 335Q180 245 380 305T630 273V370H0" fill="#4c7a58"/><path d="M-20 365Q210 299 400 351T650 330V405H-20" fill="#618d65"/><path d="M10 358C170 304 324 335 460 362M95 368C227 340 342 359 487 379M210 390C300 365 410 390 590 400" stroke="#a6bb8d" stroke-width="2" fill="none" opacity=".55"/><path d="M357 254V174m0 27c-38-10-37-47-37-47 34 4 42 22 37 47Zm0-22c22-36 53-34 53-34-4 31-20 45-53 48Zm95 77V196m0 23c-27-8-32-35-32-35 28 2 36 22 32 35Zm0-18c21-27 40-25 40-25-3 24-17 36-40 38Z" stroke="#c0d09d" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><path d="M35 272C147 221 245 243 341 258" fill="none" stroke="#7da080" opacity=".45" stroke-dasharray="4 10"/><path d="M290 67h70m-35-35v70" stroke="#a2b9a7" opacity=".25" stroke-width="1"/></svg>
-      
+    <header class="dashboard-header">
+      <div>
+        <h1>概览工作台</h1>
+        <p>管理农户、生产批次与物流溯源，掌握系统业务动态。</p>
+      </div>
+      <div class="header-actions">
+        <span class="service-state"><i :class="['state-dot', { down: !statusOk }]"></i>
+          {{ statusLoading ? '检测中' : statusOk ? '后端连接正常' : '后端未连接' }}</span>
+        <el-button type="primary" icon="el-icon-refresh" :loading="refreshing" @click="refresh">刷新数据</el-button>
+      </div>
+    </header>
+
+    <section class="overview-section" aria-label="系统数据概览">
+      <div class="section-heading">
+        <h2>系统数据</h2>
+        <span>全量档案统计 · 含停用记录</span>
+      </div>
+      <el-alert v-if="overviewError" :title="overviewError" type="error" :closable="false" show-icon />
+      <div class="metric-grid" v-loading="overviewLoading">
+        <article v-for="item in metrics" :key="item.key" class="metric-card">
+          <div class="metric-top"><span>{{ item.label }}</span><i :class="item.icon"></i></div>
+          <strong>{{ count(item.key) }}</strong>
+          <p>{{ item.activeKey ? '其中启用 ' + count(item.activeKey) : '包含草稿、待审、驳回、已发布' }}</p>
+        </article>
+      </div>
+      <div class="summary-grid">
+        <article class="summary-card published-summary">
+          <i class="el-icon-circle-check"></i>
+          <div><span>已发布批次</span><strong>{{ count('publishedCount') }}</strong></div>
+          <router-link to="/manage/batch-reviews">批次审核 <i class="el-icon-right"></i></router-link>
+        </article>
+        <article class="summary-card logistics-summary">
+          <i class="el-icon-truck"></i>
+          <div><span>发布后物流节点</span><strong>{{ overview ? format(overview.logisticsCount) : '—' }}</strong></div>
+          <router-link to="/manage/logistics">物流监管 <i class="el-icon-right"></i></router-link>
+        </article>
+      </div>
     </section>
 
-    <div class="section-head metrics-head"><div><span class="section-index">系统数据</span><h2>系统概况</h2><p>以下状态和数据均由当前后端接口返回</p></div><button class="text-action" :disabled="loading" @click="refresh"><i class="el-icon-refresh" :class="{'is-spin':loading}"></i> 刷新数据</button></div>
-    <div class="metrics">
-      <div class="metric-card"><div class="metric-icon green"><i class="el-icon-map-location"></i></div><div class="metric-flag">基地管理</div><div class="metric-title">已登记种植基地</div><div class="metric-value">{{ basesError ? '—' : (loading ? '…' : total) }}<span>个基地</span></div><div class="metric-foot">{{ basesError ? '未能读取基地数据' : '来自基地分页接口' }}</div></div>
-      <div class="metric-card"><div class="metric-icon gold"><i class="el-icon-connection"></i></div><div class="metric-flag">运行状态</div><div class="metric-title">后端服务状态</div><div class="metric-status"><span class="status-light" :class="{down:!statusOk}"></span>{{ statusLoading ? '检查中' : (statusOk ? '连接正常' : '未连接') }}</div><div class="metric-foot">Spring Boot · 本地端口 8080</div></div>
-      <div class="metric-card"><div class="metric-icon gray"><i class="el-icon-s-flag"></i></div><div class="metric-flag">系统版本</div><div class="metric-title">当前开发版本</div><div class="metric-value version">V1<span>基础管理</span></div><div class="metric-foot">仅接入已完成的后端功能</div></div>
-    </div>
+    <section aria-label="待处理事项" class="tasks">
+      <div class="section-heading"><h2>待处理事项</h2><span>进入已有审核流程</span></div>
+      <div class="task-grid">
+        <router-link to="/manage/farmer-applications" class="task-card">
+          <div class="task-icon"><i class="el-icon-user"></i></div>
+          <div class="task-copy"><h3>农户入驻审核</h3><p>待审核申请</p></div>
+          <strong>{{ count('pendingApplicationCount') }}</strong><i class="el-icon-arrow-right"></i>
+        </router-link>
+        <router-link to="/manage/batch-reviews" class="task-card">
+          <div class="task-icon"><i class="el-icon-document-checked"></i></div>
+          <div class="task-copy"><h3>批次发布审核</h3><p>待审核批次</p></div>
+          <strong>{{ count('submittedCount') }}</strong><i class="el-icon-arrow-right"></i>
+        </router-link>
+      </div>
+    </section>
 
-    <div class="content-grid">
-      <section class="panel recent-panel"><div class="panel-top"><div><span class="section-index">基地档案</span><h2>最近登记的基地</h2></div><button class="subtle-link" @click="$router.push('/manage/bases')">查看全部 <i class="el-icon-right"></i></button></div>
-        <div v-if="loading" class="panel-empty"><i class="el-icon-loading"></i> 正在从数据库读取…</div><div v-else-if="basesError" class="panel-empty error"><i class="el-icon-warning-outline"></i><span>读取失败，请先运行 Spring Boot 后端</span><button @click="refresh">重新连接</button></div><div v-else-if="recentBases.length === 0" class="panel-empty">数据库中暂时没有基地记录</div>
-        <div v-else class="base-list"><button v-for="(item,index) in recentBases" :key="item.id" class="recent-row" @click="$router.push('/manage/bases')"><span class="base-number">{{ String(index + 1).padStart(2, '0') }}</span><span class="base-info"><b>{{item.baseName || '未命名基地'}}</b><small>{{region(item)}}</small></span><span class="base-area">{{area(item.areaMu)}}</span><i class="el-icon-right"></i></button></div>
-      </section>
-      <section class="panel project-panel"><div class="panel-top"><div><span class="section-index">开发计划</span><h2>功能建设进度</h2></div></div><div class="roadmap"><div class="roadmap-row ready"><span class="roadmap-dot"><i class="el-icon-check"></i></span><div><strong>后端基础服务</strong><small>Spring Boot / MyBatis-Plus / MySQL</small></div><b>已集成</b></div><div class="roadmap-row ready"><span class="roadmap-dot"><i class="el-icon-check"></i></span><div><strong>种植基地查询</strong><small>分页读取和基础展示</small></div><b>已接入</b></div><div class="roadmap-row"><span class="roadmap-dot"><i class="el-icon-more"></i></span><div><strong>批次溯源查询</strong><small>唯一批次编号与公众页面</small></div><b>待开发</b></div><div class="roadmap-row"><span class="roadmap-dot"><i class="el-icon-more"></i></span><div><strong>完整性评价</strong><small>规则评分与缺失项提示</small></div><b>待开发</b></div></div><button class="trace-promo" @click="$router.push('/search')"><span><strong>查看消费者端页面预览</strong><small>尚未接入真实批次查询</small></span><i class="el-icon-right"></i></button></section>
-    </div>
-    <div class="dashboard-bottom"><span>本页面不使用模拟业务统计，接口无法访问时会如实显示连接异常。</span><span>© 田野档案</span></div>
+    <section class="analysis-section" aria-label="业务统计图表">
+      <div class="section-heading"><h2>业务统计与分析</h2><span>依据数据库实际业务记录</span></div>
+      <div class="chart-grid">
+        <article class="panel trend-panel">
+          <div class="panel-heading trend-heading">
+            <div><h3>批次发布趋势</h3><p>按发布时间统计 · 含本月</p></div>
+            <el-radio-group v-model="months" size="small" @change="loadTrend">
+              <el-radio-button :label="3">近3月</el-radio-button>
+              <el-radio-button :label="6">近6月</el-radio-button>
+              <el-radio-button :label="12">近12月</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div v-loading="trendLoading" class="chart-body">
+            <div v-if="trendError" class="chart-empty error">{{ trendError }} <el-button type="text" @click="loadTrend">重试</el-button></div>
+            <AdminStatisticsChart v-else-if="trend.length" :option="trendOption" label="按月份统计的批次发布趋势" :height="280"/>
+            <div v-else class="chart-empty">{{ trendLoading ? '正在读取趋势…' : '暂无趋势数据' }}</div>
+          </div>
+          <div v-if="trend.length && !trendError" class="chart-foot">所选期间共发布 {{ format(trendTotal) }} 个批次，空月份按 0 计。</div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><h3>批次状态分布</h3><p>全量批次 · 包含所有四种状态</p></div></div>
+          <div v-loading="overviewLoading" class="chart-body">
+            <AdminStatisticsChart v-if="overview && overview.counts.batchCount > 0" :option="batchOption" label="批次状态环形图" :height="215"/>
+            <div v-else class="chart-empty short">{{ overviewError ? '数据暂无法读取' : overviewLoading ? '正在统计…' : '暂无批次记录' }}</div>
+            <div v-if="overview" class="status-list">
+              <div v-for="item in statusItems" :key="item.name"><i :style="{ background: item.itemStyle.color }"></i>{{ item.name }} <b>{{ format(item.value) }}</b></div>
+            </div>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><h3>农产品类别分布</h3><p>按产品档案统计，包含停用档案</p></div></div>
+          <div v-loading="overviewLoading" class="chart-body category-scroll">
+            <AdminStatisticsChart v-if="overview && overview.categories.length" :option="categoryOption" label="农产品类别数量柱状图" :height="categoryHeight"/>
+            <div v-else class="chart-empty">{{ overviewError ? '数据暂无法读取' : overviewLoading ? '正在统计…' : '暂无产品档案' }}</div>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><h3>发布后物流类型</h3><p>仅统计已发布批次追加的物流节点</p></div></div>
+          <div v-loading="overviewLoading" class="chart-body">
+            <AdminStatisticsChart v-if="overview && overview.logisticsCount > 0" :option="logisticsOption" label="发布后物流事件类型柱状图"/>
+            <div v-else class="chart-empty">{{ overviewError ? '数据暂无法读取' : overviewLoading ? '正在统计…' : '暂无发布后物流记录' }}</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel recent-panel">
+      <div class="panel-heading"><div><h3>最近登记的基地</h3><p>保留基地档案快捷入口</p></div><router-link to="/manage/bases">查看全部 <i class="el-icon-right"></i></router-link></div>
+      <div v-if="basesLoading" class="chart-empty short">正在读取基地档案…</div>
+      <div v-else-if="basesError" class="chart-empty short error">基地档案读取失败 <el-button type="text" @click="loadBases">重试</el-button></div>
+      <div v-else-if="!recentBases.length" class="chart-empty short">暂无基地档案</div>
+      <div v-else class="recent-list">
+        <router-link v-for="item in recentBases" :key="item.id" to="/manage/bases" class="recent-row">
+          <i class="el-icon-location-outline"></i><div><b>{{ item.baseName || '未命名基地' }}</b><small>{{ region(item) }}</small></div>
+          <span>{{ item.areaMu == null ? '面积未录入' : item.areaMu + ' 亩' }}</span><i class="el-icon-arrow-right"></i>
+        </router-link>
+      </div>
+    </section>
+    <footer class="dashboard-footer">
+      <span>统计含历史及演示数据，不代表产品质量认证。</span>
+      <router-link to="/search">查看公众溯源 <i class="el-icon-right"></i></router-link>
+    </footer>
   </div>
 </template>
+
 <script>
+import { getAdminStatistics, getAdminPublishedTrend } from '../api/adminStatistics';
+import { validateOverview, validateTrend, batchStatusItems } from '../utils/adminStatistics';
 import { getBasePage } from '../api/bases';
 import { getSystemStatus } from '../api/system';
+import AdminStatisticsChart from './components/AdminStatisticsChart.vue';
+
+const METRICS = [
+  { key: 'farmerCount', activeKey: 'activeFarmerCount', label: '农户账号', icon: 'el-icon-user' },
+  { key: 'baseCount', activeKey: 'activeBaseCount', label: '种植基地', icon: 'el-icon-map-location' },
+  { key: 'productCount', activeKey: 'activeProductCount', label: '农产品档案', icon: 'el-icon-collection' },
+  { key: 'batchCount', label: '溯源批次', icon: 'el-icon-tickets' }
+];
+
+const axisStyle = { color: '#6b8473', fontSize: 12 };
+const common = { animationDuration: 350, textStyle: { fontFamily: 'Microsoft YaHei, sans-serif' } };
+
+function barOption(items, color) {
+  return {
+    ...common, tooltip: { trigger: 'axis', renderMode: 'richText', axisPointer: { type: 'shadow' } },
+    grid: { left: 12, right: 42, top: 16, bottom: 18, containLabel: true },
+    xAxis: { type: 'value', minInterval: 1, axisLabel: axisStyle, splitLine: { lineStyle: { color: '#edf1eb' } } },
+    yAxis: { type: 'category', inverse: true, data: items.map(x => x.name), axisLabel: { ...axisStyle, width: 105, overflow: 'truncate' }, axisTick: { show: false } },
+    series: [{ type: 'bar', barMaxWidth: 24, data: items.map(x => x.value),
+      label: { show: true, position: 'right', color: '#426650' }, itemStyle: { color, borderRadius: [0, 4, 4, 0] } }]
+  };
+}
+
 export default {
   name: 'Dashboard',
-  data() { return { loading: true, basesError: false, total: 0, recentBases: [], statusOk: false, statusLoading: true }; },
-  created() { this.refresh(); },
-  methods: {
-    async refresh() {
-      this.loading = true;
-      this.statusLoading = true;
-      const status = getSystemStatus().then(res => { this.statusOk = res.data && res.data.code === 200; }).catch(() => { this.statusOk = false; }).finally(() => { this.statusLoading = false; });
-      const bases = getBasePage(1, 5).then(res => {
-        const payload = res.data && res.data.data;
-        if (!payload || !Array.isArray(payload.records)) throw new Error('基地分页接口结构不正确');
-        this.recentBases = payload.records;
-        this.total = Number(payload.total) || 0;
-        this.basesError = false;
-      }).catch(() => { this.recentBases = []; this.basesError = true; }).finally(() => { this.loading = false; });
-      await Promise.all([status, bases]);
+  components: { AdminStatisticsChart },
+  data() {
+    return {
+      metrics: METRICS, overview: null, trend: [], months: 6,
+      overviewLoading: false, trendLoading: false, overviewError: '', trendError: '',
+      recentBases: [], basesLoading: false, basesError: false,
+      statusOk: false, statusLoading: false, refreshing: false
+    };
+  },
+  computed: {
+    statusItems() { return this.overview ? batchStatusItems(this.overview.counts) : []; },
+    trendTotal() { return this.trend.reduce((total, item) => total + item.value, 0); },
+    trendOption() {
+      return {
+        ...common, tooltip: { trigger: 'axis', renderMode: 'richText' },
+        grid: { left: 10, right: 22, top: 22, bottom: 10, containLabel: true },
+        xAxis: { type: 'category', boundaryGap: false, data: this.trend.map(x => x.name),
+          axisLabel: { ...axisStyle, rotate: this.months === 12 ? 35 : 0, formatter: value => value.slice(2) } },
+        yAxis: { type: 'value', min: 0, minInterval: 1, axisLabel: axisStyle, splitLine: { lineStyle: { color: '#edf1eb' } } },
+        series: [{ type: 'line', data: this.trend.map(x => x.value), symbolSize: 7,
+          lineStyle: { color: '#39795a', width: 3 }, itemStyle: { color: '#39795a' },
+          areaStyle: { color: '#e5f0e7' } }]
+      };
     },
+    batchOption() {
+      return { ...common, tooltip: { trigger: 'item', renderMode: 'richText', formatter: '{b}: {c} 个 ({d}%)' },
+        series: [{ type: 'pie', radius: ['55%', '80%'], center: ['50%', '50%'],
+          label: { show: false }, labelLine: { show: false }, data: this.statusItems }] };
+    },
+    categoryOption() { return barOption(this.overview ? this.overview.categories : [], '#6d9b78'); },
+    categoryHeight() { return Math.max(270, (this.overview ? this.overview.categories.length : 0) * 34 + 48); },
+    logisticsOption() { return barOption(this.overview ? this.overview.logisticsTypes : [], '#bd985a'); }
+  },
+  created() {
+    this.trendRequest = 0;
+    this.refresh();
+  },
+  beforeDestroy() { this.trendRequest++; this.dashboardDestroyed = true; },
+  methods: {
+    format(value) { return Number(value).toLocaleString('zh-CN'); },
+    count(key) { return this.overview ? this.format(this.overview.counts[key]) : '—'; },
     region(item) { return [item.province, item.city, item.district].filter(Boolean).join(' · ') || '未设置地区'; },
-    area(value) { return value == null ? '面积未录入' : `${value} 亩`; }
+    async loadOverview() {
+      this.overviewLoading = true;
+      this.overviewError = '';
+      this.overview = null;
+      try {
+        const result = validateOverview(await getAdminStatistics());
+        if (!this.dashboardDestroyed) this.overview = result;
+      } catch (error) {
+        if (!this.dashboardDestroyed) this.overviewError = error.message || '统计数据暂时无法读取';
+      } finally { if (!this.dashboardDestroyed) this.overviewLoading = false; }
+    },
+    async loadTrend() {
+      const request = ++this.trendRequest;
+      const months = this.months;
+      this.trendLoading = true;
+      this.trendError = '';
+      this.trend = [];
+      try {
+        const result = validateTrend(await getAdminPublishedTrend(months), months);
+        if (request === this.trendRequest) this.trend = result;
+      } catch (error) {
+        if (request === this.trendRequest) this.trendError = error.message || '发布趋势暂时无法读取';
+      } finally { if (request === this.trendRequest) this.trendLoading = false; }
+    },
+    async loadBases() {
+      this.basesLoading = true;
+      this.basesError = false;
+      try {
+        const response = await getBasePage(1, 5);
+        const payload = response.data && response.data.data;
+        if (!payload || !Array.isArray(payload.records)) throw new Error('基地分页数据异常');
+        if (!this.dashboardDestroyed) this.recentBases = payload.records;
+      } catch (error) {
+        if (!this.dashboardDestroyed) { this.recentBases = []; this.basesError = true; }
+      } finally { if (!this.dashboardDestroyed) this.basesLoading = false; }
+    },
+    async loadStatus() {
+      this.statusLoading = true;
+      try {
+        const response = await getSystemStatus();
+        if (!this.dashboardDestroyed) this.statusOk = !!(response.data && response.data.code === 200);
+      } catch (error) {
+        if (!this.dashboardDestroyed) this.statusOk = false;
+      } finally { if (!this.dashboardDestroyed) this.statusLoading = false; }
+    },
+    async refresh() {
+      if (this.refreshing) return;
+      this.refreshing = true;
+      try { await Promise.all([this.loadOverview(), this.loadTrend(), this.loadBases(), this.loadStatus()]); }
+      finally { if (!this.dashboardDestroyed) this.refreshing = false; }
+    }
   }
 };
 </script>
+
 <style scoped>
-.eyebrow-row{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:2.2px;color:#68846f;font-weight:750;margin:2px 1px 19px}.edition{font-size:10px;color:#b0b9aa;letter-spacing:1.3px}.hero{height:290px;position:relative;background:#234738;border-radius:17px;overflow:hidden;color:#fff;box-shadow:0 12px 27px rgba(24,61,42,.10)}.hero-content{position:relative;z-index:2;padding:39px 48px}.hero-sub{font-size:10px;color:#b9ceba;letter-spacing:1.8px;font-weight:600;display:flex;align-items:center;gap:13px}.hero-sub i{width:31px;height:1px;background:#8cae8f;display:inline-block}.hero h1{font-size:31px;line-height:1.47;letter-spacing:1.3px;font-weight:680;margin:20px 0 10px}.hero h1 em{font-style:normal;color:#d6bd87}.hero p{font-size:12px;color:#bad0c1;letter-spacing:.3px}.hero-bottom{display:flex;align-items:center;gap:22px;margin-top:24px}.hero-bottom button{font:inherit;background:#e5c994;border:0;border-radius:7px;color:#234437;padding:11px 19px;font-size:12px;font-weight:700;cursor:pointer}.hero-bottom button i{margin-left:15px}.hero-bottom span{font-size:10px;color:#a9c4b0}.hero-landscape{position:absolute;height:100%;width:56%;right:0;bottom:0;opacity:.93}.hero-coordinates{position:absolute;z-index:2;right:28px;top:25px;font-family:Georgia,serif;color:#a7c1ab;letter-spacing:2px;font-size:9px}.section-head{display:flex;justify-content:space-between;align-items:end}.metrics-head{margin:31px 0 18px}.section-index{font-size:10px;letter-spacing:1.3px;color:#8a9e8a;font-weight:750}.section-head h2,.panel-top h2{font-size:20px;letter-spacing:.4px;color:#293e33;margin:7px 0 5px}.section-head p{font-size:12px;color:#9aa59a;margin:0}.text-action{background:transparent;color:#466750;border:0;font-size:12px;cursor:pointer}.text-action:disabled{opacity:.5;cursor:wait}.text-action i{margin-right:6px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}.metric-card{min-height:181px;background:white;border:1px solid #e7ebe4;border-radius:13px;padding:22px 25px;position:relative}.metric-icon{width:37px;height:37px;border-radius:10px;display:grid;place-items:center;font-size:18px}.metric-icon.green{background:#e6f0e5;color:#547b59}.metric-icon.gold{background:#fbf2e3;color:#be9650}.metric-icon.gray{background:#eef1ea;color:#6d8a71}.metric-flag{position:absolute;top:27px;right:24px;font-size:9px;color:#adb8ab;letter-spacing:1.1px}.metric-title{margin-top:18px;color:#819184;font-size:12px}.metric-value{font-size:35px;color:#2a4738;font-weight:720;margin-top:5px;line-height:1.25}.metric-value span{font-size:12px;color:#9ba99b;font-weight:400;margin-left:7px}.metric-value.version{font-size:29px;letter-spacing:1px}.metric-status{font-size:23px;color:#2a4738;font-weight:650;display:flex;gap:10px;align-items:center;margin-top:11px}.status-light{width:9px;height:9px;background:#69a780;border-radius:50%;box-shadow:0 0 0 4px #e4f2e7}.status-light.down{background:#bc8b6f;box-shadow:0 0 0 4px #f9efea}.metric-foot{font-size:11px;color:#adbaad;margin-top:7px}.content-grid{display:grid;grid-template-columns:1.17fr 1fr;gap:18px;margin-top:22px}.panel{background:#fff;border:1px solid #e7ebe4;border-radius:13px;min-height:330px;overflow:hidden}.panel-top{display:flex;justify-content:space-between;align-items:center;padding:24px 26px 17px}.panel-top h2{font-size:17px;margin-top:6px}.subtle-link{border:0;background:transparent;color:#497456;font-size:12px;cursor:pointer}.subtle-link i{margin-left:7px}.base-list{padding:0 17px 12px}.recent-row{display:flex;gap:16px;width:100%;align-items:center;text-align:left;padding:13px 10px;background:#fff;border:0;border-bottom:1px solid #f0f2ed;cursor:pointer}.recent-row:hover{background:#f8faf7}.recent-row:last-child{border-bottom:0}.base-number{font:16px Georgia,serif;color:#b7c8b6;width:22px}.base-info{display:flex;flex-direction:column;flex:1;gap:4px;min-width:0}.base-info b{font-size:13px;color:#30483a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.base-info small{font-size:11px;color:#a1ada1}.base-area{font-size:11px;color:#738778}.recent-row>i{color:#a8b7a9;font-size:12px}.panel-empty{display:flex;align-items:center;justify-content:center;gap:9px;min-height:198px;color:#9cae9f;font-size:12px;flex-wrap:wrap;padding:30px}.panel-empty.error{color:#b17c6d}.panel-empty button{border:0;border-bottom:1px solid #9ab09e;color:#688d72;cursor:pointer;background:none}.micro-label{font-size:10px;color:#9dae9e;letter-spacing:1px}.roadmap{padding:0 28px 3px}.roadmap-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed #edf0eb}.roadmap-row:last-child{border:0}.roadmap-dot{height:26px;width:26px;border-radius:50%;display:grid;place-items:center;background:#f1f3ee;color:#a8b5aa;font-size:11px}.roadmap-row.ready .roadmap-dot{background:#e5f0e4;color:#588867}.roadmap-row div{display:flex;flex:1;flex-direction:column;gap:3px}.roadmap-row strong{font-size:12px;color:#44574a}.roadmap-row small{font-size:10px;color:#acb7ab}.roadmap-row b{font-size:10px;font-weight:500;color:#a5afa5}.roadmap-row.ready b{color:#5b9970}.trace-promo{background:#f0f4ec;width:calc(100% - 52px);margin:9px 26px 21px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;border-radius:8px;border:0;text-align:left;cursor:pointer;color:#507656}.trace-promo span{display:flex;flex-direction:column;gap:4px}.trace-promo strong{font-size:12px}.trace-promo small{color:#92a691;font-size:10px}.dashboard-bottom{display:flex;justify-content:space-between;font-size:10px;color:#adb6aa;margin-top:19px}.is-spin{animation:spin 1s infinite linear}@keyframes spin{to{transform:rotate(360deg)}}@media(max-width:1300px){.content-grid{grid-template-columns:1fr}.hero-landscape{width:50%}}@media(max-width:850px){.metrics{grid-template-columns:1fr 1fr}.hero-content{padding:30px}.hero h1{font-size:26px}.hero-landscape{opacity:.35;width:75%}}@media(max-width:600px){.metrics{grid-template-columns:1fr}.hero{height:310px}.hero h1{font-size:25px}.hero-content{padding:28px 24px}.edition{display:none}.hero-sub{font-size:9px;letter-spacing:1px}.hero-bottom{gap:12px;flex-wrap:wrap}.hero-bottom span{font-size:9px}.section-head h2{font-size:19px}.metric-card{min-height:158px}.dashboard-bottom span:last-child{display:none}.panel-top{padding:20px}.base-list{padding:0 12px 10px}.roadmap{padding:0 18px}.trace-promo{margin-left:18px;margin-right:18px;width:calc(100% - 36px)}}
-
-/* V1.1 可读性调整：加大常用字号，保留现有页面布局 */
-
-.eyebrow-row { font-size: 13px; letter-spacing: .3px; margin-bottom: 16px; }
-.hero { min-height: 315px; height: auto; }
-.hero-content { padding: 39px 48px 40px; max-width: 790px; }
-.hero-sub { font-size: 13px; letter-spacing: 1px; }
-.hero h1 { font-size: 35px; line-height: 1.46; }
-.hero p { font-size: 15px; line-height: 1.8; max-width: 530px; }
-.hero-bottom button { font-size: 14px; padding: 12px 20px; }
-.section-index { font-size: 13px; letter-spacing: .3px; }
-.section-head h2, .panel-top h2 { font-size: 21px; }
-.section-head p { font-size: 14px; line-height: 1.6; color: #788f7b; }
-.text-action, .subtle-link { font-size: 14px; }
-.metric-card { padding: 23px 25px; min-height: 196px; }
-.metric-flag { font-size: 12px; letter-spacing: .2px; }
-.metric-title { font-size: 14px; color: #627a68; }
-.metric-value span { font-size: 14px; }
-.metric-foot { font-size: 13px; line-height: 1.5; color: #819687; }
-.panel-top h2 { font-size: 19px; }
-.base-info b { font-size: 15px; }
-.base-info small { font-size: 13px; color: #7c9181; }
-.base-area { font-size: 13px; }
-.recent-row { padding-top: 15px; padding-bottom: 15px; }
-.panel-empty { font-size: 14px; }
-.roadmap-row { padding: 15px 0; }
-.roadmap-row div { gap: 5px; }
-.roadmap-row strong { font-size: 15px; line-height: 1.35; }
-.roadmap-row small { font-size: 13px; color: #7d9081; line-height: 1.5; }
-.roadmap-row b { font-size: 13px; white-space: nowrap; }
-.roadmap-dot { width: 29px; height: 29px; font-size: 13px; }
-.trace-promo { padding: 15px 17px; }
-.trace-promo strong { font-size: 14px; }
-.trace-promo small { font-size: 13px; }
-.dashboard-bottom { font-size: 12px; line-height: 1.5; }
-@media (max-width: 850px) {
-  .hero-content { padding: 31px; }
-  .hero h1 { font-size: 29px; }
+.dashboard { color: #294839; }
+.dashboard-header, .section-heading, .panel-heading, .header-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.dashboard-header { padding: 25px 28px; border-radius: 14px; background: #274c3b; color: #fff; margin-bottom: 24px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 27px; font-weight: 700; }
+.dashboard-header p { color: #d5e3d7; font-size: 14px; margin-top: 7px; }
+.header-actions { flex-wrap: wrap; justify-content: flex-end; }
+.service-state { font-size: 13px; white-space: nowrap; color: #e0eadb; }
+.state-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #9dce9d; }
+.state-dot.down { background: #e6b091; }
+.header-actions .el-button { background: #e6cc94; border-color: #e6cc94; color: #244838; font-weight: 650; }
+.section-heading { margin: 22px 0 13px; }
+.section-heading h2 { font-size: 19px; font-weight: 650; }
+.section-heading span, .panel-heading p { font-size: 13px; color: #718776; }
+.metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.metric-card, .panel, .task-card, .summary-card { background: #fff; border: 1px solid #e2e9df; border-radius: 12px; min-width: 0; }
+.metric-card { padding: 20px; }
+.metric-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.metric-top i { display: grid; place-items: center; width: 36px; height: 36px; background: #e9f1e7; color: #548364; border-radius: 9px; font-size: 19px; flex-shrink: 0; }
+.metric-card strong { display: block; font-size: 32px; font-weight: 700; line-height: 1.3; margin: 12px 0 5px; overflow-wrap: anywhere; }
+.metric-card p { font-size: 12px; color: #788d7c; }
+.summary-grid, .task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.summary-card { padding: 18px 20px; display: flex; gap: 14px; align-items: center; }
+.summary-card > i { color: #52815e; font-size: 27px; }
+.logistics-summary > i { color: #b58b43; }
+.summary-card > div { flex: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.summary-card span { font-size: 14px; color: #667e6b; }
+.summary-card strong { font-size: 26px; }
+a { color: #3f7450; text-decoration: none; }
+.summary-card a, .panel-heading a, .dashboard-footer a { font-size: 13px; white-space: nowrap; }
+.tasks { margin-top: 27px; }
+.task-card { display: flex; align-items: center; padding: 17px 20px; gap: 13px; color: #355744; transition: border-color .15s, background .15s; }
+.task-card:hover { background: #fafbf8; border-color: #9fba9c; }
+.task-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #f6eddb; color: #a98243; font-size: 21px; flex-shrink: 0; }
+.task-copy { flex: 1; min-width: 0; }
+.task-copy h3 { font-size: 15px; }
+.task-copy p { color: #788d7c; font-size: 12px; margin-top: 4px; }
+.task-card strong { font-size: 25px; color: #9a6f2e; }
+.task-card > i { color: #8eab91; }
+.analysis-section { margin-top: 27px; }
+.chart-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 15px; }
+.panel { overflow: hidden; }
+.panel-heading { padding: 18px 20px 8px; align-items: flex-start; flex-wrap: wrap; }
+.panel-heading h3 { font-size: 17px; }
+.panel-heading p { margin-top: 4px; }
+.chart-body { padding: 6px 12px 10px; min-height: 110px; }
+.chart-empty { display: flex; align-items: center; justify-content: center; min-height: 270px; gap: 8px; color: #7b8f7e; font-size: 14px; flex-wrap: wrap; text-align: center; }
+.chart-empty.short { min-height: 130px; }
+.chart-empty.error { color: #ac6754; }
+.chart-foot { font-size: 12px; color: #788d7c; padding: 0 20px 15px; }
+.status-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 0 14px 12px; font-size: 13px; }
+.status-list > div { display: flex; align-items: center; gap: 7px; color: #667e6b; }
+.status-list i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.status-list b { margin-left: auto; color: #355744; }
+.category-scroll { max-height: 420px; overflow-y: auto; }
+.recent-panel { margin-top: 22px; }
+.recent-list { padding: 0 20px 10px; }
+.recent-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #eef1ed; }
+.recent-row:last-child { border: 0; }
+.recent-row div { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.recent-row small, .recent-row span { color: #788d7c; font-size: 13px; }
+.dashboard-footer { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: #788d7c; margin-top: 20px; }
+@media (max-width: 1150px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 600px) {
-  .hero { min-height: 340px; height: auto; }
-  .hero-content { padding: 29px 24px; }
-  .hero h1 { font-size: 28px; }
-  .hero-sub { font-size: 12px; }
-  .hero p { font-size: 14px; }
-  .section-head h2 { font-size: 21px; }
-  .roadmap-row { gap: 9px; }
-  .roadmap-row strong { font-size: 14px; }
-  .roadmap-row small, .roadmap-row b { font-size: 12px; }
+@media (max-width: 650px) {
+  .dashboard-header { align-items: flex-start; flex-direction: column; padding: 20px; }
+  .header-actions { justify-content: flex-start; }
+  .summary-grid, .task-grid { grid-template-columns: minmax(0, 1fr); }
+  .metric-grid { gap: 10px; }
+  .metric-card { padding: 14px; }
+  .metric-card strong { font-size: 27px; }
+  .section-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .panel-heading { padding: 16px 15px 8px; }
+  .dashboard-footer { flex-direction: column; }
 }
-
 </style>
