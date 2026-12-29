@@ -112,7 +112,7 @@ export default {
     }
   },
   mounted() {
-    if (this.code) this.submit();
+    if (this.code) return this.loadCode();
   },
   watch: {
     '$route.query.code'(value) {
@@ -121,7 +121,7 @@ export default {
       this.result = null;
       this.loading = false;
       this.errorMessage = '';
-      if (this.code) this.submit();
+      if (this.code) return this.loadCode();
     }
   },
   beforeDestroy() {
@@ -129,6 +129,24 @@ export default {
   },
   methods: {
     async submit() {
+      const normalized = normalizeTraceCode(this.code);
+      if (!normalized || this.$route.query.code === normalized) return this.loadCode();
+      // 以地址栏记录查询对象，刷新、复制链接和浏览器回退均能还原对应批次。
+      const current = ++this.requestId;
+      this.result = null;
+      this.errorMessage = '';
+      this.loading = true;
+      try {
+        await this.$router.push({ path: '/search', query: { ...this.$route.query, code: normalized } });
+        // 路由监听负责读取新批次，避免同一次提交发出两次请求。
+      } catch (error) {
+        if (current === this.requestId) {
+          this.loading = false;
+          this.errorMessage = '无法更新查询地址，请重试';
+        }
+      }
+    },
+    async loadCode() {
       const current = ++this.requestId;
       this.result = null;
       this.errorMessage = '';

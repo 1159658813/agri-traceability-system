@@ -73,29 +73,42 @@ const METRICS = [
 ];
 export default {
   name:'PublicHome',
-  data() { return { metricCards:METRICS, loading:true, hasOverview:false, overview:{}, trend:[], categories:[], notices:[], error:'', noticeError:false, traceCode:'', charts:[] }; },
+  data() { return { metricCards:METRICS, loading:true, hasOverview:false, overview:{}, trend:[], categories:[], notices:[], error:'', noticeError:false, traceCode:'', charts:[], loadId:0 }; },
   computed: { trendTotal() { return this.trend.reduce((n,item)=>n+Number(item.value||0),0); } },
   mounted() { this.load(); window.addEventListener('resize', this.resizeCharts); },
-  beforeDestroy() { window.removeEventListener('resize', this.resizeCharts); this.disposeCharts(); },
+  beforeDestroy() { this.loadId++; window.removeEventListener('resize', this.resizeCharts); this.disposeCharts(); },
   methods: {
     numberValue(key) { return Number(this.overview[key] || 0).toLocaleString('zh-CN'); },
     formatDate(value) { return value ? String(value).replace('T',' ').slice(0,10) : ''; },
     goSearch() { this.$router.push({ path:'/search', query: this.traceCode ? { code:this.traceCode } : {} }); },
     async load() {
+      const id=++this.loadId;
       this.loading=true; this.error=''; this.noticeError=false;
+      const noticesTask=this.loadNotices(id);
       try {
         const [overview,trend,categories] = await Promise.all([getOverview(), getTrend(), getCategories()]);
+        if(id!==this.loadId)return;
         this.overview=overview||{}; this.hasOverview=true;
         this.trend=Array.isArray(trend)?trend:[];
         this.categories=Array.isArray(categories)?categories:[];
-        this.$nextTick(this.renderCharts);
+        this.$nextTick(()=>{ if(id===this.loadId)this.renderCharts(); });
       } catch(e) {
+        if(id!==this.loadId)return;
         this.hasOverview=false; this.trend=[]; this.categories=[];
         this.error='公开统计数据暂时无法读取，请检查后端服务。';
         this.disposeCharts();
-      } finally { this.loading=false; }
-      try { const data=await getNotices(5); this.notices=Array.isArray(data)?data:[]; }
-      catch(e) { this.noticeError=true; this.notices=[]; }
+      } finally {
+        await noticesTask;
+        if(id===this.loadId)this.loading=false;
+      }
+    },
+    async loadNotices(id) {
+      try {
+        const data=await getNotices(5);
+        if(id===this.loadId)this.notices=Array.isArray(data)?data:[];
+      } catch(e) {
+        if(id===this.loadId){this.noticeError=true;this.notices=[];}
+      }
     },
     disposeCharts() { this.charts.forEach(c=>c.dispose()); this.charts=[]; },
     resizeCharts() { this.charts.forEach(c=>c.resize()); },
