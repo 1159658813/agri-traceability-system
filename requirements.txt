@@ -1,0 +1,13 @@
+# 田野档案：运行环境清单（此项目不使用 Python，不要执行 pip install -r）。
+# Java JDK: 17
+# Apache Maven: 3.9.x（建议）
+# MySQL Server: 8.0.36（项目数据库脚本基准；MySQL 8.0 系列）
+# Node.js: 22.x
+# npm: 10.x（推荐与 Node.js 22 搭配使用）
+# Git: 2.x（用于克隆仓库）
+#
+# 后端依赖由 backend/pom.xml 管理：在 backend 执行 mvn spring-boot:run。
+# 前端依赖由 frontend/package.json 和 frontend/package-lock.json 管理：
+# 在 frontend 执行 npm ci，再执行 npm run serve。
+# 首次依赖安装需能访问 Maven / npm 软件仓库。
+# 完整部署说明见根目录 README.md。
