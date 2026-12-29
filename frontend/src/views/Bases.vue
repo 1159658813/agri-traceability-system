@@ -25,27 +25,39 @@
 import { getBasePage } from '../api/bases';
 export default {
   name: 'Bases',
-  data() { return { loading: false, error: '', records: [], total: 0, pageNum: 1, pageSize: 10, keyword: '', detailOpen: false, selected: null, windowWidth: window.innerWidth }; },
+  data() { return { loading: false, error: '', records: [], total: 0, pageNum: 1, pageSize: 10, keyword: '', detailOpen: false, selected: null, requestId: 0, windowWidth: window.innerWidth }; },
   computed: {
     visibleRecords() { const q = this.keyword.toLowerCase(); return !q ? this.records : this.records.filter(item => [item.baseName,item.province,item.city,item.district,item.address].filter(Boolean).join(' ').toLowerCase().includes(q)); },
     drawerWidth() { return this.windowWidth < 600 ? '92%' : '430px'; }
   },
   mounted() { window.addEventListener('resize', this.onResize); this.load(); },
-  beforeDestroy() { window.removeEventListener('resize', this.onResize); },
+  beforeDestroy() { this.requestId++; window.removeEventListener('resize', this.onResize); },
   methods: {
     onResize() { this.windowWidth = window.innerWidth; },
     async load() {
+      const id = ++this.requestId;
       this.loading = true; this.error = '';
+      this.detailOpen = false; this.selected = null;
       try {
         const res = await getBasePage(this.pageNum, this.pageSize);
+        if (id !== this.requestId) return;
         const body = res.data;
         const page = body && body.data;
-        if (!page || !Array.isArray(page.records)) throw new Error('后端返回结构与当前页面不一致');
-        this.records = page.records; this.total = Number(page.total) || 0;
-      } catch(e) { this.records = []; this.total = 0; this.error = '基地档案暂时无法读取，请稍后重试。'; }
-      finally { this.loading = false; }
+        if (!page || !Array.isArray(page.records) || !Number.isSafeInteger(Number(page.total)) || Number(page.total) < 0 || page.total == null) throw new Error('后端返回结构与当前页面不一致');
+        this.total = Number(page.total);
+        const last = Math.max(1, Math.ceil(this.total / this.pageSize));
+        if (this.pageNum > last) {
+          this.pageNum = last;
+          this.keyword = '';
+          this.records = [];
+          return this.load();
+        }
+        this.records = page.records;
+      } catch(e) {
+        if (id === this.requestId) { this.records = []; this.total = 0; this.error = '基地档案暂时无法读取，请稍后重试。'; }
+      } finally { if (id === this.requestId) this.loading = false; }
     },
-    changePage(page) { this.pageNum = page; this.keyword = ''; this.load(); },
+    changePage(page) { if (this.loading || page === this.pageNum) return; this.pageNum = page; this.keyword = ''; return this.load(); },
     openDetail(row) { this.selected = row; this.detailOpen = true; },
     region(row) { return [row.province,row.city,row.district].filter(Boolean).join(' / ') || '未填写地区'; },
     area(value) { return value == null ? '未填写' : `${value} 亩`; },

@@ -216,8 +216,9 @@ export default {
       try {
         const page = await getAdminLogistics(this.applied, this.pageNum, this.pageSize);
         if (current !== this.requestId) return;
-        this.records = page.records || [];
         this.total = page.total || 0;
+        if (this.pageNum > this.pages) { this.pageNum = this.pages; return this.load(); }
+        this.records = page.records || [];
       } catch (error) {
         if (current === this.requestId) {
           this.error = error.message || '读取物流监管列表失败';

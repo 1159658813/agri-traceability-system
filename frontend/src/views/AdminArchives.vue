@@ -57,7 +57,7 @@ const LABELS = { ENABLED:'启用', DISABLED:'停用', DRAFT:'草稿', SUBMITTED:
 export default {
   name:'AdminArchives',
   props:{mode:{type:String,required:true}},
-  data(){return {kind:'BATCH',keyword:'',status:'',page:1,total:0,rows:[],loading:false,error:'',detailOpen:false,selected:null,recordKinds:RECORDS,windowWidth:window.innerWidth};},
+  data(){return {kind:'BATCH',keyword:'',status:'',applied:{keyword:'',status:''},page:1,total:0,rows:[],loading:false,error:'',detailOpen:false,selected:null,recordKinds:RECORDS,windowWidth:window.innerWidth};},
   computed:{
     title(){return {products:'农产品档案',batches:'溯源批次',records:'生产与流通记录'}[this.mode];},
     description(){return {products:'查看各农户登记的产品档案。',batches:'查看所有状态的溯源批次，包括草稿。审核操作请进入批次审核与评分。',records:'按记录类型查询各批次的生产及发布前流通信息。'}[this.mode];},
@@ -72,14 +72,18 @@ export default {
   methods:{
     resize(){this.windowWidth=window.innerWidth;},
     initialize(){this.kind=this.mode==='products'?'PRODUCT':this.mode==='batches'?'BATCH':RECORDS.some(x=>x.value===this.$route.query.kind)?this.$route.query.kind:'FARM';this.reset();},
-    changeKind(){this.requestId++;this.rows=[];this.total=0;this.loading=true;this.error='';this.status='';this.page=1;this.detailOpen=false;const kind=this.kind;if(this.$route.query.kind!==kind)this.$router.replace({path:'/manage/records',query:{kind}}).catch(()=>this.initialize());else this.load();},
-    search(){this.page=1;this.load();},
-    reset(){this.keyword='';this.status='';this.page=1;this.detailOpen=false;this.load();},
-    changePage(page){this.page=page;this.load();},
-    async load(){const id=++this.requestId;this.loading=true;this.error='';this.rows=[];try{
-      const data=await getAdminArchives(this.kind,this.keyword,this.status,this.page,10);
+    changeKind(){this.requestId++;this.rows=[];this.total=0;this.loading=true;this.error='';this.status='';this.page=1;this.detailOpen=false;const kind=this.kind;if(this.$route.query.kind!==kind)this.$router.replace({path:'/manage/records',query:{kind}}).catch(()=>this.initialize());else return this.search();},
+    search(){this.applied={keyword:this.keyword,status:this.status};this.page=1;return this.load();},
+    reset(){this.keyword='';this.status='';return this.search();},
+    changePage(page){if(this.loading||page===this.page)return;this.page=page;return this.load();},
+    async load(){const id=++this.requestId;this.loading=true;this.error='';this.rows=[];this.detailOpen=false;this.selected=null;try{
+      const {keyword,status}=this.applied;
+      const data=await getAdminArchives(this.kind,keyword,status,this.page,10);
       if(id!==this.requestId)return;
-      this.rows=data.records;this.total=data.total;
+      this.total=data.total;
+      const last=Math.max(1,Math.ceil(this.total/10));
+      if(this.page>last){this.page=last;return this.load();}
+      this.rows=data.records;
     }catch(e){if(id===this.requestId){this.error=e.message||'读取失败';this.total=0;}}finally{if(id===this.requestId)this.loading=false;}},
     showDetail(row){this.selected=row;this.detailOpen=true;},
     statusLabel(value){return LABELS[value]||value||'未登记';},

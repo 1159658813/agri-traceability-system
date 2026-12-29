@@ -45,7 +45,7 @@ function errorMessage(status, body, fallback) {
 }
 
 export async function requestEnvelope(url, options = {}, config = {}) {
-  const { fallback = '请求失败，请稍后重试', notifySession = true, statusMessages = {} } = config;
+  const { fallback = '请求失败，请稍后重试', notifySession = true, statusMessages = {}, allowMissingData = false } = config;
   const method = String(options.method || 'GET').toUpperCase();
   const write = !['GET', 'HEAD'].includes(method);
   const generation = sessionGeneration;
@@ -80,7 +80,7 @@ export async function requestEnvelope(url, options = {}, config = {}) {
       const message = statusMessages[status] || errorMessage(status, body, fallback);
       throw new ApiError(write && status >= 500 ? message + '。请先刷新核对操作结果，再决定是否重试。' : message, status);
     }
-    if (!Object.prototype.hasOwnProperty.call(body, "data")) {
+    if (!allowMissingData && !Object.prototype.hasOwnProperty.call(body, "data")) {
       throw new ApiError(write ? "服务响应异常，操作结果未确认，请先刷新核对记录。" :
         "服务返回的数据格式不正确，请稍后重试", httpStatus);
     }
