@@ -9,7 +9,7 @@
     <main class="container">
       <div class="heading">
         <div><p class="eyebrow">农户档案管理</p><h1>我的种植基地</h1><p>只能查看和管理当前登录账号名下的基地</p></div>
-        <button class="primary" type="button" @click="openCreate">新增基地</button>
+        <button class="primary" type="button" :disabled="loading || statusChanging" @click="openCreate">新增基地</button>
       </div>
       <p v-if="error" class="alert" role="alert">{{ error }}</p>
       <div v-if="loading" class="empty">正在加载基地数据...</div>
@@ -24,15 +24,15 @@
           <p class="detail">面积：{{ base.areaMu == null ? '未填写' : base.areaMu + ' 亩' }}</p>
           <p v-if="base.description" class="detail">{{ base.description }}</p>
           <div class="actions">
-            <button type="button" @click="openEdit(base)">编辑</button>
-            <button type="button" @click="switchStatus(base)">{{ base.status === 1 ? '停用基地' : '恢复使用' }}</button>
+            <button type="button" :disabled="base.status !== 1 || statusChanging" @click="openEdit(base)">编辑</button>
+            <button type="button" :disabled="statusChanging" @click="switchStatus(base)">{{ base.status === 1 ? '停用基地' : '恢复使用' }}</button>
           </div>
         </article>
       </div>
       <div class="pager" v-if="page.total > 0">
         <span>共 {{ page.total }} 条 · 第 {{ page.pageNum }} 页</span>
-        <button type="button" :disabled="page.pageNum <= 1 || loading" @click="load(page.pageNum - 1)">上一页</button>
-        <button type="button" :disabled="page.pageNum * page.pageSize >= page.total || loading" @click="load(page.pageNum + 1)">下一页</button>
+        <button type="button" :disabled="page.pageNum <= 1 || loading || statusChanging" @click="load(page.pageNum - 1)">上一页</button>
+        <button type="button" :disabled="page.pageNum * page.pageSize >= page.total || loading || statusChanging" @click="load(page.pageNum + 1)">下一页</button>
       </div>
       <p class="note">停用不会删除基地及已有溯源记录；关联草稿或待审核批次的基地暂不能停用。</p>
     </main>
@@ -101,7 +101,7 @@ const blank = () => ({ baseName: '', province: '', city: '', district: '', addre
 export default {
   name: 'FarmerBases',
   data() {
-    return { account: null, loading: true, saving: false, editing: false, editId: null,
+    return { account: null, loading: true, saving: false, statusChanging: false, editing: false, editId: null,
       form: blank(), formError: '', error: '', page: { total: 0, pageNum: 1, pageSize: 10, records: [] } };
   },
   computed: {
@@ -148,8 +148,9 @@ export default {
       catch (error) { this.error = error.message || '基地列表读取失败'; }
       finally { this.loading = false; }
     },
-    openCreate() { this.editId = null; this.form = blank(); this.formError = ''; this.editing = true; },
+    openCreate() { if (this.loading || this.statusChanging) return; this.editId = null; this.form = blank(); this.formError = ''; this.editing = true; },
     openEdit(base) {
+      if (base.status !== 1 || this.loading || this.statusChanging) return;
       this.editId = base.id;
       this.form = { baseName: base.baseName, province: base.province, city: base.city,
         district: base.district || '', address: base.address,
@@ -176,12 +177,15 @@ export default {
       finally { this.saving = false; }
     },
     async switchStatus(base) {
+      if (this.statusChanging || this.loading || this.saving || this.editing) return;
       const next = base.status === 1 ? 0 : 1;
       const action = next === 0 ? '停用' : '恢复使用';
       if (!window.confirm(`确认${action}“${base.baseName}”？`)) return;
       this.error = '';
+      this.statusChanging = true;
       try { await setFarmerBaseStatus(base.id, next); await this.load(this.page.pageNum); }
       catch (error) { this.error = error.message || '操作失败'; }
+      finally { this.statusChanging = false; }
     }
   }
 };

@@ -18,7 +18,7 @@
           <h1>我的农产品</h1>
           <p>创建产品档案后，可在后续溯源批次中选择产品与种植基地。</p>
         </div>
-        <button class="primary" type="button" :disabled="loading || categories.length === 0" @click="openCreate">新增产品</button>
+        <button class="primary" type="button" :disabled="loading || statusChanging || categories.length === 0" @click="openCreate">新增产品</button>
       </div>
 
       <p v-if="error" class="alert" role="alert">{{ error }}</p>
@@ -38,16 +38,16 @@
           <p v-if="product.description" class="description">{{ product.description }}</p>
           <p class="date">创建时间：{{ dateText(product.createdAt) }}</p>
           <div class="actions">
-            <button type="button" :disabled="product.status !== 1" @click="openEdit(product)">编辑档案</button>
-            <button type="button" @click="switchStatus(product)">{{ product.status === 1 ? '停用产品' : '恢复使用' }}</button>
+            <button type="button" :disabled="product.status !== 1 || statusChanging" @click="openEdit(product)">编辑档案</button>
+            <button type="button" :disabled="statusChanging" @click="switchStatus(product)">{{ product.status === 1 ? '停用产品' : '恢复使用' }}</button>
           </div>
         </article>
       </div>
 
       <nav v-if="page.total > 0" class="pager" aria-label="产品分页">
         <span>共 {{ page.total }} 条 · 第 {{ page.pageNum }} 页</span>
-        <button type="button" :disabled="page.pageNum <= 1 || loading" @click="load(page.pageNum - 1)">上一页</button>
-        <button type="button" :disabled="page.pageNum * page.pageSize >= page.total || loading" @click="load(page.pageNum + 1)">下一页</button>
+        <button type="button" :disabled="page.pageNum <= 1 || loading || statusChanging" @click="load(page.pageNum - 1)">上一页</button>
+        <button type="button" :disabled="page.pageNum * page.pageSize >= page.total || loading || statusChanging" @click="load(page.pageNum + 1)">下一页</button>
       </nav>
       <p class="note">停用不删除历史记录；有关联草稿或待审核批次的产品暂不能停用。产品与基地将在创建溯源批次时关联。</p>
     </main>
@@ -95,7 +95,7 @@ export default {
   name: 'FarmerProducts',
   data() {
     return {
-      account: null, categories: [], loading: true, saving: false,
+      account: null, categories: [], loading: true, saving: false, statusChanging: false,
       editing: false, editId: null, form: blank(), originalCategory: null,
       formError: '', error: '',
       page: { total: 0, pageNum: 1, pageSize: 10, records: [] }
@@ -134,6 +134,7 @@ export default {
       finally { this.loading = false; }
     },
     openCreate() {
+      if (this.loading || this.statusChanging) return;
       this.editId = null;
       this.originalCategory = null;
       this.form = blank();
@@ -141,6 +142,7 @@ export default {
       this.editing = true;
     },
     openEdit(product) {
+      if (product.status !== 1 || this.loading || this.statusChanging) return;
       this.editId = product.id;
       this.originalCategory = { id: product.categoryId, categoryName: product.categoryName };
       this.form = {
@@ -178,15 +180,19 @@ export default {
       }
     },
     async switchStatus(product) {
+      if (this.statusChanging || this.loading || this.saving || this.editing) return;
       const next = product.status === 1 ? 0 : 1;
       const action = next === 0 ? '停用' : '恢复';
       if (!window.confirm(`确认${action}“${product.productName}”？`)) return;
       this.error = '';
+      this.statusChanging = true;
       try {
         await setFarmerProductStatus(product.id, next);
         await this.load(this.page.pageNum);
       } catch (error) {
         this.error = error.message || '状态更新失败';
+      } finally {
+        this.statusChanging = false;
       }
     }
   }
