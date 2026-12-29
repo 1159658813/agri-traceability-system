@@ -151,12 +151,18 @@ agri-traceability-system/
 
 ### 第二步：克隆项目
 
-```powershell
-git clone -b feature/auth-review https://github.com/1159658813/agri-traceability-system.git
+```bash
+git clone https://github.com/1159658813/agri-traceability-system.git
 cd agri-traceability-system
 ```
 
-当前交付对应 `feature/auth-review` 分支；若项目以后合并到默认分支，届时可以省略 `-b feature/auth-review`。
+当前项目已合并至 `main` 主分支，并正式发布 `v2.0.1` 版本。默认克隆主分支即可获取当前项目代码。
+
+如需获取 V2.0.1 正式发布版本，可执行：
+
+```bash
+git checkout v2.0.1
+```
 
 ### 第三步：一键初始化 MySQL
 
